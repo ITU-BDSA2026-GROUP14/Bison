@@ -18,7 +18,7 @@ public class ServiceUnitTest : TestDatabase
     {
         var service = CreateService();
 
-        var observation = await service.GetObservationAsync(id);
+        var observation = await service.GetObservation(id);
 
         Assert.NotNull(observation);
         Assert.Equal(expectedTest, observation.Text);
@@ -29,7 +29,7 @@ public class ServiceUnitTest : TestDatabase
     public async Task GetObservationNotFoundTest()
     {
         var service = CreateService();
-        Assert.Null(await service.GetObservationAsync(999));
+        Assert.Null(await service.GetObservation(999));
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class ServiceUnitTest : TestDatabase
     {
         var service = CreateService();
 
-        var observations = await service.GetObservationsAsync();
+        var observations = await service.GetObservations(1);
 
         Assert.Equal(3, observations.Count);
     }
@@ -86,7 +86,7 @@ public class ServiceUnitTest : TestDatabase
 
         var created = Assert.Single(await service.GetObservationsByAuthor("1", 1), o => o.Text ==
         "A heron with a picture");
-        Assert.Equal("CC BY 4.0", created.ImageLicense);
+        Assert.Equal("CC BY 4.0", created.License);
         var image = await service.GetImage(Assert.NotNull(created.ImageId));
         Assert.NotNull(image);
         Assert.Equal(picture, image.Data);
@@ -163,6 +163,23 @@ public class ServiceUnitTest : TestDatabase
     {
         var service = CreateService();
         var proposals = await service.GetProposalsForObservation(2, 1);
-    }
+    
 
-    var proposal = Assert.Single(awai)
+    var proposal = Assert.Single(proposals);
+    Assert.Equal("Maybe a pelican?", proposal.Text);
+    Assert.Equal("test-pelikaner", proposal.TaxonId);
+    }
+}
+
+public class FakeSoundRepository : ISoundRepository
+{
+    public SoundDTO? SoundToReturn {get; set;}
+    public string? AskedFor {get; private set;}
+
+    public Task<SoundDTO?> GetTaxonSound(string scienName)
+    {
+        AskedFor = scienName;
+        return Task.FromResult(SoundToReturn);
+    }
+}
+
