@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Playwright;
 using Microsoft.Playwright.Xunit;
 using Xunit;
@@ -210,6 +211,79 @@ public class FrontPageTests : PageTest
     }
 
     [Fact]
+    // TODO: When user deletes own observation, the observation disappears and stays gone after a reload
+    public async Task DeletedObservationDisappears()
+    {
+        var email = $"test{Guid.NewGuid():N}@example.com";
+        const string password = "Test123!";
+        var observationText = $"Observation to delete {Guid.NewGuid()}";
+
+        await RegisterTestAccount(email, password);
+        await LogInTestAccount(email, password);
+
+        await Page.GotoAsync(_app.BaseUrl);
+        await Page.GetByText("Create post", new() { Exact = true }).ClickAsync();
+
+        var observationInput = Page.Locator("textarea[name='Text']");
+        await observationInput.FillAsync(observationText);
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Post" }).ClickAsync();
+
+        var postedObservation = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = observationText });
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        await Page.ReloadAsync();
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        // Then delete the observation
+        var publicTimelineUrl = Page.Url;
+
+        await Page.GetByText("My Observations", new() { Exact = true }).ClickAsync();
+
+        var myObservationsUrl = Page.Url;
+
+        Assert.NotEqual(publicTimelineUrl, myObservationsUrl);
+
+        await Expect(postedObservation).ToHaveCountAsync(1);
+
+        await postedObservation
+            .GetByRole(AriaRole.Button, new() { Name = "Delete" })
+            .ClickAsync();
+
+        Page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
+
+        var emptyMessage = Page.GetByText("There are no observations so far.");
+
+        await Expect(emptyMessage).ToBeVisibleAsync();
+        await Expect(postedObservation).ToHaveCountAsync(0);
+
+        await Page.ReloadAsync();
+
+        await Expect(emptyMessage).ToBeVisibleAsync();
+        await Expect(postedObservation).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    // TODO: There's no delete button on other user's posts
+    public async Task NoDeleteButtonOnOtherUsersPosts()
+    {
+        var email = $"test{Guid.NewGuid():N}@example.com";
+        const string password = "Test123!";
+
+        await RegisterTestAccount(email, password);
+        await LogInTestAccount(email, password);
+
+        await Page.GotoAsync(_app.BaseUrl + "/1");
+        var messagelist = Page.Locator("#messagelist");
+        var deleteButton = messagelist
+            .GetByRole(AriaRole.Listitem)
+            .Filter(new() { HasText = "A heron" })
+            .GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true });
+
+        await Expect(messagelist).ToContainTextAsync("A heron");
+        await Expect(deleteButton).ToHaveCountAsync(0);
+    }
+
+    [Fact]
     public async Task CanUserMakeComment()
     {
         var email = $"test{Guid.NewGuid():N}@example.com";
@@ -238,6 +312,34 @@ public class FrontPageTests : PageTest
     }
 
     [Fact]
+    public async Task UserCantPostCommentWithoutText()
+    // TODO: When user tries to post a comment without text, it shows an error message
+    {
+        var email = $"test{Guid.NewGuid():N}@example.com";
+        const string password = "Test123!";
+        var observationUrl = _app.BaseUrl + "/ob/1";
+
+        await RegisterTestAccount(email, password);
+        await LogInTestAccount(email, password);
+
+        await Page.GotoAsync(observationUrl);
+
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Comments", Exact = true })).ToBeVisibleAsync();
+
+        var items = Page.GetByRole(AriaRole.Listitem);
+        var countBefore = await items.CountAsync();
+
+        await Page.Locator("#CommentText").PressAsync("Enter");
+
+        var error = Page.GetByText("Write a comment before posting.", new() { Exact = true });
+        await Expect(error).ToBeVisibleAsync();
+        await Expect(items).ToHaveCountAsync(countBefore);
+
+        await Page.GotoAsync(observationUrl);
+        await Expect(items).ToHaveCountAsync(countBefore);
+    }
+
+    [Fact]
     public async Task CanUserMakeProposal()
     {
         var email = $"test{Guid.NewGuid():N}@example.com";
@@ -253,7 +355,6 @@ public class FrontPageTests : PageTest
             .Filter(new() { HasText = "A heron" })
             .GetByRole(AriaRole.Link, new() { Name = "Comments & proposals" })
             .ClickAsync();
-
 
         var proposalInput = Page.Locator("#ProposalText");
         await proposalInput.FillAsync(proposalText);
@@ -301,6 +402,15 @@ public class FrontPageTests : PageTest
     }
 
     [Fact]
+    // TODO: When a user is logged out, there's no button to create post, post comment, or make proposal
+    public async Task NoCreatePostForAnonymousUser()
+    {
+        await Page.GotoAsync(_app.BaseUrl);
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Public Timeline" })).ToBeVisibleAsync();
+        await Expect(Page.GetByText("Create post", new() { Exact = true })).ToHaveCountAsync(0);
+    }
+
+    [Fact]
     public async Task AudioPlayerAppearsForSpeciesWithAudio()
     {
         await Page.GotoAsync(_app.BaseUrl + "/ob/1");
@@ -322,5 +432,11 @@ public class FrontPageTests : PageTest
         await Expect(audioPlayer).Not.ToBeVisibleAsync();
     }
 
+    // TODO: After "Forget me, keep observations", all the user's posts now show "deleted user"
+    // TODO: After "Forget me, delete observations", all the user's posts are gone
 
+    // TODO: User can upload an image
+    // TODO: User can't upload an image without selecting the license
+    // TODO: Filtering on species, shows only those specific species
+    // TODO: "About me"-page shows user's own posts
 }
