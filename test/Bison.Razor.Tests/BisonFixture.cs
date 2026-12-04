@@ -91,7 +91,7 @@ public class BisonFixture : IAsyncLifetime
         var epoch = new DateTime(1970, 1, 1, 0, 0, 0);
 
         var hejrer = new Taxon { TaxonId = 1, dwc_TaxonID = "test-hejrer", VernacularName = "Hejrer" };
-        var fiskehejre = new Taxon { TaxonId = 2, dwc_TaxonID = "test-fiskehejre", VernacularName = "Fiskehejre", Parent = hejrer };
+        var fiskehejre = new Taxon { TaxonId = 2, dwc_TaxonID = "test-fiskehejre", VernacularName = "Fiskehejre", ScienName = "Ardea cinerea", Parent = hejrer };
         var pelikaner = new Taxon { TaxonId = 3, dwc_TaxonID = "test-pelikaner", VernacularName = "Pelikaner" };
 
         var petra = new Author { Id = "1", UserName = "Petra", Email = "petra@gmail.com" };
@@ -106,10 +106,11 @@ public class BisonFixture : IAsyncLifetime
 
         var proposal1 = new Proposal { PostId = 6, Author = petra, Observation = bear,    Taxon = pelikaner, Text = "Maybe a pelican?", TimeStamp = epoch };
         var proposal2 = new Proposal { PostId = 7, Author = anton, Observation = pelican, Taxon = pelikaner, Text = "WTFFFF IS THAT HOLY SHITTTTT", TimeStamp = epoch };
+        var proposal3 = new Proposal { PostId = 8, Author = anton, Observation = heron, Taxon = fiskehejre, Text = "That looks like a heron to me", TimeStamp = epoch };
 
         context.Taxons.AddRange(hejrer, fiskehejre, pelikaner);
         context.Authors.AddRange(petra, anton);
-        context.Posts.AddRange(heron, bear, pelican, comment1, comment2, proposal1, proposal2);
+        context.Posts.AddRange(heron, bear, pelican, comment1, comment2, proposal1, proposal2, proposal3);
         context.SaveChanges();
     }
 }

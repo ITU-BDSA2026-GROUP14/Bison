@@ -1,6 +1,6 @@
 body {
   background: #eccaca;
-  font-family: "Trebuchet MS", sans-serif;
+  font-family: 'Trebuchet MS', sans-serif;
   font-size: 14px;
 }
 
@@ -12,14 +12,14 @@ a:hover {
   color: #333;
 }
 
-input[type="email"],
-input[type="text"],
-input[type="tel"],
-input[type="password"] {
+input[type='email'],
+input[type='text'],
+input[type='tel'],
+input[type='password'] {
   background: white;
   border: 1px solid #e6c0bf;
   padding: 2px;
-  font-family: "Trebuchet MS", sans-serif;
+  font-family: 'Trebuchet MS', sans-serif;
   font-size: 14px;
   border-radius: 2px;
   -moz-border-radius: 2px;
@@ -27,11 +27,11 @@ input[type="password"] {
   color: #571010;
 }
 
-input[type="submit"] {
+input[type='submit'] {
   background: #571010;
   border: 1px solid #3b0707;
   padding: 1px 3px;
-  font-family: "Trebuchet MS", sans-serif;
+  font-family: 'Trebuchet MS', sans-serif;
   font-size: 14px;
   font-weight: bold;
   border-radius: 2px;
@@ -178,11 +178,11 @@ div.page div.observationbox p {
   margin: 0;
 }
 
-div.page div.observationbox input[type="text"] {
+div.page div.observationbox input[type='text'] {
   width: 585px;
 }
 
-div.page div.observationbox input[type="submit"] {
+div.page div.observationbox input[type='submit'] {
   width: 70px;
   margin-left: 5px;
 }
@@ -219,6 +219,12 @@ div.error {
   -webkit-border-radius: 2px;
   padding: 4px;
   font-size: 13px;
+}
+
+span.error {
+  color: red;
+  display: block;
+  clear: both;
 }
 
 div.topics {
@@ -339,9 +345,9 @@ ul.nav li a:hover {
 }
 
 .create-post-button,
-input[type="submit"],
-input[type="file"],
-input[type="file"]::file-selector-button,
+input[type='submit'],
+input[type='file'],
+input[type='file']::file-selector-button,
 select,
 .delete-button {
   cursor: pointer;

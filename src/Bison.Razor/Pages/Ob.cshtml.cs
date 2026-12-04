@@ -56,7 +56,7 @@ public class ObModel : PageModel
 
         if (ProposalTaxonId is null || Taxa.All(t => t.TaxonId != ProposalTaxonId))
         {
-            ModelState.AddModelError(nameof(ProposalTaxonId), "Choose what you think the animal is.");
+            ModelState.AddModelError(nameof(ProposalTaxonId), "You must select a species.");
             return Page();
         }
 

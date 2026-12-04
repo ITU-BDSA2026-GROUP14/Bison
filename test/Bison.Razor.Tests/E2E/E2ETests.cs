@@ -268,7 +268,29 @@ public class FrontPageTests : PageTest
 
     // TODO: Implement test to make sure user can't post a proposal without first selecting a species.
     // TODO: Implement test to confirm audio player appears for species where audio is available
+
+    [Fact]
+    public async Task AudioPlayerAppearsForSpeciesWithAudio()
+    {
+        await Page.GotoAsync(_app.BaseUrl + "/ob/1");
+
+
+        var audioPlayer = Page.Locator("audio");
+        await Expect(audioPlayer).ToBeVisibleAsync();
+    }
+
     // TODO: Implement test to confirm audio player doesn't appear for species that represent a group of subspecies, or species that are quiet
+
+    [Fact]
+    public async Task AudioPlayerDoesNotAppearForSpeciesWithoutAudio()
+    {
+        await Page.GotoAsync(_app.BaseUrl + "/ob/2");
+
+        await Expect(Page.GetByText("Pelikaner")).ToBeVisibleAsync();
+
+        var audioPlayer = Page.Locator("audio");
+        await Expect(audioPlayer).Not.ToBeVisibleAsync();
+    }
 
 
 }
