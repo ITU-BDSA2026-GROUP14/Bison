@@ -239,7 +239,6 @@ public class FrontPageTests : PageTest
 
     [Fact]
     public async Task CanUserMakeProposal()
-    // TODO: This test is not working. Proposals can't be posted without selecting a species. Must select a species.
     {
         var email = $"test{Guid.NewGuid():N}@example.com";
         const string password = "Test123!";
@@ -255,19 +254,51 @@ public class FrontPageTests : PageTest
             .GetByRole(AriaRole.Link, new() { Name = "Comments & proposals" })
             .ClickAsync();
 
+
+        var proposalInput = Page.Locator("#ProposalText");
+        await proposalInput.FillAsync(proposalText);
+        await Page.Locator("#ProposalTaxonId")
+            .SelectOptionAsync(new SelectOptionValue { Label = "Pelikaner" });
+        await proposalInput.PressAsync("Enter");
+
+        var postedProposal = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = proposalText });
+        await Expect(postedProposal).ToBeVisibleAsync();
+
+        await Page.ReloadAsync();
+        await Expect(postedProposal).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task UserCantMakeProposalWithoutSelectingSpecies()
+    {
+        var email = $"test{Guid.NewGuid():N}@example.com";
+        const string password = "Test123!";
+        var proposalText = $"Test comment {Guid.NewGuid()}";
+
+        await RegisterTestAccount(email, password);
+        await LogInTestAccount(email, password);
+
+        await Page.GotoAsync(_app.BaseUrl);
+        await Page.Locator("#messagelist")
+            .GetByRole(AriaRole.Listitem)
+            .Filter(new() { HasText = "A heron" })
+            .GetByRole(AriaRole.Link, new() { Name = "Comments & proposals" })
+            .ClickAsync();
+
+        var observationUrl = Page.Url;
+
         var proposalInput = Page.Locator("#ProposalText");
         await proposalInput.FillAsync(proposalText);
         await proposalInput.PressAsync("Enter");
 
-        var postedComment = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = proposalText });
-        await Expect(postedComment).ToBeVisibleAsync();
+        // How do I check that the proposal is not there?
+        var postedProposal = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = proposalText });
+        await Expect(Page.GetByText("You must select a species.")).ToBeVisibleAsync();
+        await Expect(postedProposal).ToHaveCountAsync(0);
 
-        await Page.ReloadAsync();
-        await Expect(postedComment).ToBeVisibleAsync();
+        await Page.GotoAsync(observationUrl);
+        await Expect(postedProposal).ToHaveCountAsync(0);
     }
-
-    // TODO: Implement test to make sure user can't post a proposal without first selecting a species.
-    // TODO: Implement test to confirm audio player appears for species where audio is available
 
     [Fact]
     public async Task AudioPlayerAppearsForSpeciesWithAudio()
@@ -279,7 +310,6 @@ public class FrontPageTests : PageTest
         await Expect(audioPlayer).ToBeVisibleAsync();
     }
 
-    // TODO: Implement test to confirm audio player doesn't appear for species that represent a group of subspecies, or species that are quiet
 
     [Fact]
     public async Task AudioPlayerDoesNotAppearForSpeciesWithoutAudio()
