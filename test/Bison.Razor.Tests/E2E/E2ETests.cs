@@ -245,11 +245,11 @@ public class FrontPageTests : PageTest
 
         await Expect(postedObservation).ToHaveCountAsync(1);
 
+        Page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
+
         await postedObservation
             .GetByRole(AriaRole.Button, new() { Name = "Delete" })
             .ClickAsync();
-
-        Page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
 
         var emptyMessage = Page.GetByText("There are no observations so far.");
 
