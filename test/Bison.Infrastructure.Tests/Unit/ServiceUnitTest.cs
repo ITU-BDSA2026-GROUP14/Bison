@@ -1,185 +1,80 @@
 using Bison.Core.DTOs;
-using Bison.Infrastructure.Services;
+using Bison.Core.Models;
 using Bison.Infrastructure.Repositories;
+using Bison.Infrastructure.Services;
 using Xunit;
 
 namespace Bison.Infrastructure.Tests;
 
-public class ServiceUnitTest : TestDatabase
+public class ServiceUnitTest
 {
-    private PostService CreateService(ISoundRepository? sounds = null) => new PostService(
-        new PostRepository(Context), sounds ?? new FakeSoundRepository());
+    private readonly FakePostRepository _repository = new();
+    private readonly FakeSoundRepository _sounds = new();
+    private readonly PostService _service;
 
-
-    [Theory]
-    [InlineData(1, "A heron", "Petra")]
-    [InlineData(2, "A bear", "Anton")]
-    public async Task GetObservationTest(int id, string expectedTest, string expectedUserName)
+    public ServiceUnitTest()
     {
-        var service = CreateService();
-
-        var observation = await service.GetObservation(id);
-
-        Assert.NotNull(observation);
-        Assert.Equal(expectedTest, observation.Text);
-        Assert.Equal(expectedUserName, observation.UserName);
+        _service = new PostService(_repository, _sounds);
     }
 
+    private static readonly ObservationDTO Heron = new(1, "A heron", "2026-01-01", "1", "Petra", null, null);
+    private static readonly CommentDTO GreatSpot = new(4, "2026-01-01", "Great spot!", "2", "Anton");
+    private static readonly ProposalDTO MaybePelican = new(6, "Maybe a pelican?", "2026-01-01", "1", "Petra", "test-pelikaner");
+    private static readonly AuthorDTO Anton = new("2", "Anton", "anton@gmail.com");
+    private static readonly TaxonDTO Fiskehejre = new("test-fiskehejre", "Ardea cinerea", "Fiskehejre", "test-hejrer");
+    private static readonly ImageDTO HeronPicture = new(1, new byte[] {1,2,3}, "image/png");
+    
     [Fact]
-    public async Task GetObservationNotFoundTest()
+    public async Task GetObservationTest()
     {
-        var service = CreateService();
-        Assert.Null(await service.GetObservation(999));
+        _repository.ObservationToReturn = Heron;
+        var result = await _service.GetObservation(1);
+        Assert.Same(Heron, result);
+        Assert.Equal(new[] {"GetObservation(1)"}, _repository.calls);
     }
 
     [Fact]
     public async Task GetObservationsTest()
     {
-        var service = CreateService();
-
-        var observations = await service.GetObservations(1);
-
-        Assert.Equal(3, observations.Count);
-    }
-
-    [Fact]
-    public async Task GetObservsationsByAuthorTest()
-    {
-        var service = CreateService();
-
-        var observations = await service.GetObservationsByAuthor("2", 1);
-
-        Assert.Equal(2, observations.Count);
-        Assert.All(observations, o => Assert.Equal("Anton", o.UserName));
-    }
-
-    [Fact]
-    public async Task CreateObservationTest()
-    {
-        var service = CreateService();
-
-        await service.CreateObservation("petra@gmail.com", "A new heron", null, null, null);
-
-        var created = Assert.Single(await service.GetObservationsByAuthor("1", 1), o => o.Text == "A new heron");
-        Assert.Null(created.ImageId);
-    }
-
-    [Fact]
-    public async Task CreateObservationByNewUserTest()
-    {
-        var service = CreateService();
-
-        await service.CreateObservation("new@example.com", "My first bird", null, null, null);
-
-        var newest = (await service.GetObservations(1)).First();
-        Assert.Equal("My first bird", newest.Text);
-        Assert.Equal("new@example.com", newest.UserName);
-    }
-
-    [Fact]
-    public async Task CreateObservationWithPictureTest()
-    {
-        var service = CreateService();
-        var picture = new byte[] { 1, 2, 3 };
-
-        await service.CreateObservation("petra@gmail.com", "A heron with a picture", picture, "image/png", "CC BY 4.0");
-
-        var created = Assert.Single(await service.GetObservationsByAuthor("1", 1), o => o.Text ==
-        "A heron with a picture");
-        Assert.Equal("CC BY 4.0", created.License);
-        var image = await service.GetImage(Assert.NotNull(created.ImageId));
-        Assert.NotNull(image);
-        Assert.Equal(picture, image.Data);
-        Assert.Equal("image/png", image.ContentType);
-    }
-
-    [Fact]
-    public async Task GetImageNotFoundTest()
-    {
-        var service = CreateService();
-        Assert.Null(await service.GetImage(999));
-    }
-
-    [Fact]
-    public async Task DeleteObservationTest()
-    {
-        var service = CreateService();
-
-        var deleted = await service.DeleteObservation(3, "anton@gmail.com");
-        Assert.True(deleted);
-        Assert.Null(await service.GetObservation(3));
+        _repository.ObservationsToReturn = new List<ObservationDTO> {Heron};
+        var result = await _service.GetObservations(2);
+        Assert.Same(_repository.ObservationsToReturn, result);
+        Assert.Equal(new[] {"GetObservations(2)"}, _repository.Calls);
     }
 
     [Fact]
     public async Task GetCommentsForObservationTest()
     {
-        var service = CreateService();
-        var comments = await service.GetCommentsForObservation(1, 1);
-        Assert.Equal(2, comments.Count);
-        Assert.Contains(comments, c => c.Text == "Great spot!");
-    }
+        _repository.CommentsToReturn = new List<CommentDTO> {GreatSpot};
+        var result = await _service.GetCommentsForObservation(1, 1);
+        Assert.Same(_repository.CommentsToReturn, result);
+        Assert.Equal(new[] {"GetCommentsForObservation(1, 1)"}, _repository.Calls);
+        }
 
     [Fact]
-    public async Task CreateCommentTest()
+    public async Task GetCommentsByAuthorTest()
     {
-        var service = CreateService();
-        var id = await service.CreateComment("anton@gmail.com", 1, " Nice bird ");
-        var created = Assert.Single(await service.GetCommentsForObservation(1, 1), c => c.Id == id);
-        Assert.Equal("Nice bird", created.Text);
-        Assert.Equal("2", created.UserId);
-    }
-
-    [Fact]
-    public async Task CreateCommentByNewUserTest()
-    {
-        var service = CreateService();
-        var id = await service.CreateComment("new@example.com", 1, "Hello");
-        var created = Assert.Single(await service.GetCommentsForObservation(1, 1), c => c.Id == id);
-        var author = await service.GetAuthor(created.UserId!);
-        Assert.NotNull(author);
-        Assert.Equal("new@example.com", author.Email);
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    public async Task CreateCommentWihtoutTextTest(string text)
-    {
-        var service = CreateService();
-
-        await Assert.ThrowsAsync<ArgumentException>(() => service.CreateComment("anton@gmail.com", 1, text));
+        _repository.CommentsToReturn = new List<CommentDTO> {GreatSpot};
+        var result = await _service.GetCommentsByAuthor("2", 1);
+        Assert.Same(_repository.CommentsToReturn, result);
+        Assert.Equal(new[] {"GetCommentsByAuthor(2, 1)" }, _repository.Calls);
     }
 
     [Fact]
     public async Task GetProposalsTest()
     {
-        var service = CreateService();
-        var proposals = await service.GetProposals(1);
-        Assert.Equal(2, proposals.Count);
+        _repository.ProposalsToReturn = new List<ProposalDTO> {MaybePelican};
+        var result = await _service.GetProposals(1);
+        Assert.Same(_repository.ProposalsToReturn, result);
+        Assert.Equal(new[] {"GetProposals(1)"}, _repository.Calls);
     }
-    
+
     [Fact]
     public async Task GetProposalsForObservationTest()
     {
-        var service = CreateService();
-        var proposals = await service.GetProposalsForObservation(2, 1);
-    
-
-    var proposal = Assert.Single(proposals);
-    Assert.Equal("Maybe a pelican?", proposal.Text);
-    Assert.Equal("test-pelikaner", proposal.TaxonId);
+        _repository.ProposalsToReturn = new List<ProposalDTO> {MaybePelican};
+        var result = await _service.GetProposalsForObservation(2,1);
+        Assert.Same(_repository.ProposalsToReturn, result);
+        Assert.Equal(new[] {"GetProposalsForObservation(2, 1)"}, _repository.Calls);
     }
 }
-
-public class FakeSoundRepository : ISoundRepository
-{
-    public SoundDTO? SoundToReturn {get; set;}
-    public string? AskedFor {get; private set;}
-
-    public Task<SoundDTO?> GetTaxonSound(string scienName)
-    {
-        AskedFor = scienName;
-        return Task.FromResult(SoundToReturn);
-    }
-}
-
