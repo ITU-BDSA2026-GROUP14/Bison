@@ -30,7 +30,7 @@ public class ServiceUnitTest
         _repository.ObservationToReturn = Heron;
         var result = await _service.GetObservation(1);
         Assert.Same(Heron, result);
-        Assert.Equal(new[] {"GetObservation(1)"}, _repository.calls);
+        Assert.Equal(new[] {"GetObservation(1)"}, _repository.Calls);
     }
 
     [Fact]
@@ -243,5 +243,79 @@ public class ServiceUnitTest
         _sounds.SoundToReturn = null;
         var result = await _service.GetTaxonSound("Ardea cinerea");
         Assert.Null(result);
+    }
+}
+
+public class FakePostRepository : IPostRepository
+{
+    public List<string> Calls { get; } = new();
+    public byte[]? SavedPicture { get; private set; }
+    public ObservationDTO? ObservationToReturn { get; set; }
+    public List<ObservationDTO> ObservationsToReturn { get; set; }
+    public List<CommentDTO> CommentsToReturn { get; set; }
+    public List<ProposalDTO> ProposalsToReturn { get; set; }
+    public AuthorDTO? AuthorToReturn { get; set; }
+    public TaxonDTO? TaxonToReturn { get; set; }
+    public ImageDTO? ImageToReturn { get; set; }
+    public List<TaxonDTO> TaxaToReturn { get; set; }
+    public bool DeleteResult { get; set; }
+    public string? NewAuthorId { get; set; } = "99";
+    public int NewPostId { get; set; } = 99;
+
+     public Task<ObservationDTO?> GetObservation(int observationId) => Remember($"GetObservation({observationId})", ObservationToReturn);
+    public Task<List<ObservationDTO>> GetObservations(int page) => Remember($"GetObservations({page})", ObservationsToReturn);
+    public Task<List<ObservationDTO>> GetObservationsByAuthor(string id, int page) => Remember($"GetObservationsByAuthor({id}, {page})", ObservationsToReturn);
+    public Task<List<ObservationDTO>> GetAllObservationsByAuthor(string id) => Remember($"GetAllObservationsByAuthor({id})", ObservationsToReturn);
+    public Task<List<CommentDTO>> GetCommentsForObservation(int observationId, int page) => Remember($"GetCommentsForObservation({observationId}, {page})", CommentsToReturn);
+    public Task<List<CommentDTO>> GetCommentsByAuthor(string id, int page) => Remember($"GetCommentsByAuthor({id}, {page})", CommentsToReturn);
+    public Task<List<CommentDTO>> GetAllCommentsByAuthor(string id) => Remember($"GetAllCommentsByAuthor({id})", CommentsToReturn);
+    public Task<List<ProposalDTO>> GetProposals(int page) => Remember($"GetProposals({page})", ProposalsToReturn);
+    public Task<List<ProposalDTO>> GetProposalsForObservation(int observationId, int page) => Remember($"GetProposalsForObservation({observationId}, {page})", ProposalsToReturn);
+    public Task<List<ProposalDTO>> GetAllProposalsByAuthor(string id) => Remember($"GetAllProposalsByAuthor({id})", ProposalsToReturn);
+    public Task<AuthorDTO?> GetAuthor(string id) => Remember($"GetAuthor({id})", AuthorToReturn);
+    public Task<AuthorDTO?> GetAuthorByEmail(string email) => Remember($"GetAuthorByEmail({email})", AuthorToReturn);
+    public Task<TaxonDTO?> GetTaxon(string taxonId) => Remember($"GetTaxon({taxonId})", TaxonToReturn);
+    public Task<List<TaxonDTO>> GetTaxa() => Remember("GetTaxa()", TaxaToReturn);
+    public Task<ImageDTO?> GetImage(int imageId) => Remember($"GetImage({imageId})", ImageToReturn);
+
+    public Task CreateObservation(string authorEmail, string text, byte[]? picture, string? pictureContentType, string? license)
+    {
+        SavedPicture = picture;
+        return Remember($"CreateObservation({authorEmail}, {text}, {pictureContentType}, {license})");
+    }
+
+    public Task<string> CreateAuthor(string userName, string email) => Remember($"CreateAuthor({userName}, {email})", NewAuthorId);
+    public Task<int> CreateComment(string userId, int observationId, string text) => Remember($"CreateComment({userId}, {observationId}, {text})", NewPostId);
+    public Task<int> CreateProposal(string userId, int observationId, string taxonId, string text) => Remember($"CreateProposal({userId}, {observationId}, {taxonId}, {text})", NewPostId);
+    public Task<bool> DeleteObservation(int observationId, string authorEmail) => Remember($"DeleteObservation({observationId}, {authorEmail})", DeleteResult);
+    public Task DeleteCommentsByAuthor(string userId) => Remember($"DeleteCommentsByAuthor({userId})");
+    public Task DeleteProposalsByAuthor(string userId) => Remember($"DeleteProposalsByAuthor({userId})");
+    public Task DeleteObservationsByAuthor(string userId) => Remember($"DeleteObservationsByAuthor({userId})");
+    public Task DetachObservationsFromAuthor(string userId) => Remember($"DetachObservationsFromAuthor({userId})");
+
+    public Task<List<Observation>> GetObservationsWithTaxa() => throw new NotImplementedException();
+    public Task<Taxon?> GetTaxonEntity(string taxonId) => throw new NotImplementedException();
+
+    private Task<T> Remember<T>(string call, T result)
+    {
+        Calls.Add(call);
+        return Task.FromResult(result);
+    }
+
+    private Task Remember(string call)
+    {
+        Calls.Add(call);
+        return Task.CompletedTask;
+    }
+}
+
+public class FakeSoundRepository : ISoundRepository
+{
+    public SoundDTO? SoundToReturn {get; set;}
+    public string? AskedFor {get; private set;}
+    public Task<SoundDTO?> GetTaxonSound(string scienName)
+    {
+        AskedFor = scienName;
+        return Task.FromResult(SoundToReturn);
     }
 }
