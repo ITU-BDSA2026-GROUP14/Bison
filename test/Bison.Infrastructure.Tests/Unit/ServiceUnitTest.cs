@@ -43,6 +43,15 @@ public class ServiceUnitTest
     }
 
     [Fact]
+    public async Task GetObservationsByAuthorTest()
+    {
+        _repository.ObservationsToReturn = new List<ObservationDTO> {Heron};
+        var result = await _service.GetObservationsByAuthor("1", 1);
+        Assert.Same(_repository.ObservationsToReturn, result);
+        Assert.Equal(new[] {"GetObservationsByAuthor(1, 1)"}, _repository.Calls);
+    }
+
+    [Fact]
     public async Task GetCommentsForObservationTest()
     {
         _repository.CommentsToReturn = new List<CommentDTO> {GreatSpot};
@@ -154,7 +163,7 @@ public class ServiceUnitTest
 
         await _service.CreateComment("new@example.com", 1, "Hello");
         Assert.Equal(new[] {"GetAuthorByEmail(new@example.com)",
-        "CreateAuthor(new@emample.com, new@example.com)", "CreateComment(3, 1, Hello)"}, _repository.Calls);
+        "CreateAuthor(new@example.com, new@example.com)", "CreateComment(3, 1, Hello)"}, _repository.Calls);
     }
 
     [Theory]
@@ -183,7 +192,7 @@ public class ServiceUnitTest
     {
         _repository.AuthorToReturn = Anton;
         await _service.CreateProposal("anton@gmail.com", 1, "test-fiskehejre", null);
-        Assert.Equal(new[] {"GetAuthorByEmail(anton@gmail.com)", "CreateProposal(2, 1, test-fiskehejre, "}, _repository.Calls);
+        Assert.Equal(new[] {"GetAuthorByEmail(anton@gmail.com)", "CreateProposal(2, 1, test-fiskehejre, )"}, _repository.Calls);
 
     }
 
@@ -215,7 +224,7 @@ public class ServiceUnitTest
     public async Task ForgetAuthorKeepingObservationsTest()
     {
         await _service.ForgetAuthor("1", keepObservations: true);
-        Assert.Equal(new[] {"DeleteCommentsByAuthor(1)", "DeleteProposalsByAuthor(1)", "DeleteAuthor(1)"}, _repository.Calls);
+        Assert.Equal(new[] {"DeleteCommentsByAuthor(1)", "DeleteProposalsByAuthor(1)", "DetachObservationsFromAuthor(1)"}, _repository.Calls);
 
     }
 
