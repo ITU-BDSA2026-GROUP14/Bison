@@ -279,6 +279,28 @@ public class ServiceIntegrationTest : TestDatabase
     }
 
     [Theory]
+    [InlineData("1", 5)]
+    [InlineData("2", 4)]
+    public async Task GetCommentsByAuthorTest(string authorId, int ExpectedCommentId)
+    {
+        var service = CreateService();
+        List<CommentDTO> comments = await service.GetCommentsByAuthor(authorId, 1);
+
+        var comment = Assert.Single(comments);
+        Assert.Equal(ExpectedCommentId, comment.Id);
+        Assert.Equal(authorId, comment.UserId);
+    }
+
+    [Fact]
+    public async Task CreateCommentOnNonexistingObservationTest()
+    {
+        var service = CreateService();
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => service.CreateComment("anton@gmail.com", 999, "Does this observation exist?"));
+
+        Assert.Equal("observationId", ex.ParamName);
+    }
+
+    [Theory]
     [InlineData(1, "test-unknown", "taxonId")]
     [InlineData(999, "test-pelikaner", "observationId")]
     public async Task CreateProposalWithUnknownTaxonOrObservationTest(int observationId, string taxonId, string expectedParamName)
