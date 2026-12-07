@@ -2,7 +2,6 @@ using Bison.Core.DTOs;
 using Bison.Infrastructure.Services;
 using Bison.Infrastructure.Repositories;
 using Xunit;
-using System.Drawing;
 
 namespace Bison.Infrastructure.Tests;
 
@@ -165,10 +164,9 @@ public class ServiceIntegrationTest : TestDatabase
         var service = CreateService();
         var proposals = await service.GetProposalsForObservation(2, 1);
     
-
-    var proposal = Assert.Single(proposals);
-    Assert.Equal("Maybe a pelican?", proposal.Text);
-    Assert.Equal("test-pelikaner", proposal.TaxonId);
+        var proposal = Assert.Single(proposals);
+        Assert.Equal("Maybe a pelican?", proposal.Text);
+        Assert.Equal("test-pelikaner", proposal.TaxonId);
     }
 
     [Fact]
@@ -271,5 +269,23 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Empty(data.Proposals);
     }
 
+    [Fact]
+    public async Task DeleteObservationByWrongUserTest()
+    {
+        var service = CreateService();
+        var deleted = await service.DeleteObservation(1, "anton@gmail.com");
+        Assert.False(deleted);
+        Assert.NotNull(await service.GetObservation(1));
+    }
 
+    [Theory]
+    [InlineData(1, "test-unknown", "taxonId")]
+    [InlineData(999, "test-pelikaner", "observationId")]
+    public async Task CreateProposalWithUnknownTaxonOrObservationTest(int observationId, string taxonId, string expectedParamName)
+    {
+        var service = CreateService();
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => service.CreateProposal("anton@gmail.com", observationId, taxonId, "hmm"));
+
+        Assert.Equal(expectedParamName, ex.ParamName);
+    }
 }
