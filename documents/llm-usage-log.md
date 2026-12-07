@@ -60,3 +60,6 @@ Claude was used to diagnose a "cannot lock ref ORIG_HEAD ... Operation timed out
 Claude was used to find which element in Ob.cshtml displays the proposal form validation error. It helped us understand that the asp-validation-for tag helper renders messages added to ModelState in the page model, to compare simpler ways of writing it, and to find why the message disappeared when the element was changed from span to p, and why a changed CSS rule did not seem to take effect. It also explained how a floated input affected the error message layout and how to use hot reload with dotnet watch, traced a duplicated proposals list to a merge, taught how to test the proposal form with Playwright, and suggested which E2E tests are missing.
 27-11-2026 Filip Jacobsen:
 Claude was used to check the merged pagination against the taxon filter. It helped us see that the Previous/Next links dropped the chosen taxon, and helped us fix them to keep the filter.
+
+07-12-2026 Simon Skouboe:
+Claude was used to find out why the .NET Build and Test workflow failed. It helped us see that DeletedObservationDisappears registered the Playwright dialog handler after clicking Delete, so the confirm() popup was auto-dismissed and the observation was never deleted.
