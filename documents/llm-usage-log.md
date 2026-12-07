@@ -56,5 +56,7 @@ Claude was used to review the repository changes since the Dafny taxon filter (a
 27-11-2026 Filip Jacobsen:
 Claude was used to diagnose a "cannot lock ref ORIG_HEAD ... Operation timed out" error when running git pull. It helped us see that the file was an iCloud placeholder (dataless) because the repo lives in the iCloud-synced Desktop folder, and that removing it lets git recreate it.
 
+04-12-2026 Hannibal:
+Claude was used to find which element in Ob.cshtml displays the proposal form validation error. It helped us understand that the asp-validation-for tag helper renders messages added to ModelState in the page model, to compare simpler ways of writing it, and to find why the message disappeared when the element was changed from span to p, and why a changed CSS rule did not seem to take effect. It also explained how a floated input affected the error message layout and how to use hot reload with dotnet watch, traced a duplicated proposals list to a merge, taught how to test the proposal form with Playwright, and suggested which E2E tests are missing.
 27-11-2026 Filip Jacobsen:
 Claude was used to check the merged pagination against the taxon filter. It helped us see that the Previous/Next links dropped the chosen taxon, and helped us fix them to keep the filter.
