@@ -16,11 +16,9 @@ using Bison.Core.Models;
 using Bison.Core.DTOs;
 using Bison.Infrastructure.Data;
 
-
 public class BisonFactory : WebApplicationFactory<Program>
 {
-    /*
-    private string DbPath { get; } = Path.Combine(Path.GetTempPath(), "bison-test.db");
+    private string DbPath { get; } = Path.Combine(Path.GetTempPath(), "bison-razor-integration-test.db");
 
     public BisonFactory()
     {
@@ -59,6 +57,8 @@ public class BisonFactory : WebApplicationFactory<Program>
 
         // The app seeds only when the database is empty, so it keeps this test data.
         Environment.SetEnvironmentVariable("BISONDBPATH", DbPath);
+        Environment.SetEnvironmentVariable("Authentication__GitHub__ClientId", "test-client-id");
+        Environment.SetEnvironmentVariable("Authentication__GitHub__ClientSecret", "test-client-secret");
     }
 }
 
@@ -86,7 +86,6 @@ public class BisonUnitTest : IClassFixture<BisonFactory>
         Assert.Contains("A bear", html);
         Assert.Contains("A pigeon", html);
     }
-
 
     [Fact]
     public async Task ObPage_ShowsObservationWithCommentsAndProposal()
@@ -127,7 +126,6 @@ public class BisonUnitTest : IClassFixture<BisonFactory>
         A test to make sure only a single user's (author's) observations are listed on /{author} endpoint. Confirms the existence of Petra's entry, as well as the absence of Anton's entry
     */
 
-    /*
     [Fact]
     public async Task Observations_ShowAuthorObservationsOnly()
     {
@@ -145,7 +143,6 @@ public class BisonUnitTest : IClassFixture<BisonFactory>
         This test uses a Unix timestamp of 0 and checks that the output string matches the expected format after the conversion.
     */
 
-    /*
     [Fact]
     public async Task UnixTimestampTest()
     {
@@ -163,7 +160,6 @@ public class BisonUnitTest : IClassFixture<BisonFactory>
         This test creates a list of comments with different IDs and checks that only the comment with the matching ID is printed.
     */
 
-    /*
     [Fact]
     public async Task CommentsMatchingIdTest()
     {
@@ -175,6 +171,4 @@ public class BisonUnitTest : IClassFixture<BisonFactory>
         Assert.Contains("Great spot on the heron!", html);
         Assert.DoesNotContain("Nice bear photo", html);
     }
-
-    */
 }
