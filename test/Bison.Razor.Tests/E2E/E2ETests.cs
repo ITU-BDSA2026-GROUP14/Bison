@@ -402,12 +402,27 @@ public class FrontPageTests : PageTest
     }
 
     [Fact]
-    // TODO: When a user is logged out, there's no button to create post, post comment, or make proposal
-    public async Task NoCreatePostForAnonymousUser()
+    public async Task AnonymousUserCantMakeObservation()
     {
         await Page.GotoAsync(_app.BaseUrl);
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Public Timeline" })).ToBeVisibleAsync();
         await Expect(Page.GetByText("Create post", new() { Exact = true })).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task AnonymousUserCantMakeCommentOrProposal()
+    {
+        await Page.GotoAsync(_app.BaseUrl);
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Public Timeline" })).ToBeVisibleAsync();
+
+        await Page.Locator("#messagelist")
+            .GetByRole(AriaRole.Listitem)
+            .Filter(new() { HasText = "A heron" })
+            .GetByRole(AriaRole.Link, new() { Name = "Comments & proposals" })
+            .ClickAsync();
+
+        await Expect(Page.Locator("#post-comment-box")).ToHaveCountAsync(0);
+        await Expect(Page.Locator("#post-proposal-box")).ToHaveCountAsync(0);
     }
 
     [Fact]
