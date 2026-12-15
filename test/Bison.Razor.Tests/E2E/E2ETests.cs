@@ -210,6 +210,41 @@ public class FrontPageTests : PageTest
         await Expect(postedObservation).ToBeVisibleAsync();
     }
 
+    [Fact]
+    public async Task AboutMeShowsUserObservations()
+    {
+        var email = $"test{Guid.NewGuid():N}@example.com";
+        const string password = "Test123!";
+        var observationText = Guid.NewGuid().ToString();
+
+        await RegisterTestAccount(email, password);
+        await LogInTestAccount(email, password);
+
+        // Post an observation
+        await Page.GotoAsync(_app.BaseUrl);
+        await Page.GetByText("Create post", new() { Exact = true }).ClickAsync();
+
+        var observationInput = Page.Locator("textarea[name='Text']");
+        await observationInput.FillAsync(observationText);
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Post" }).ClickAsync();
+
+        var postedObservation = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = observationText });
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        await Page.ReloadAsync();
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        // Navigate to /AboutMe
+        await Page.Locator("a[href='/AboutMe']").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "About Me", Exact = true })).ToBeVisibleAsync();
+
+        // Confirm user's observation is displayed
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        // Confirm other observations are not displayed
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "My observations (1)", Exact = true })).ToBeVisibleAsync();
+    }
+
     [Theory]
     [InlineData("heron.jpeg")]
     [InlineData("heron.jpg")]
@@ -602,8 +637,5 @@ public class FrontPageTests : PageTest
         await Expect(audioPlayer).Not.ToBeVisibleAsync();
     }
 
-
-
     // TODO: Filtering on species, shows only those specific species
-    // TODO: "About me"-page shows user's own posts
 }
