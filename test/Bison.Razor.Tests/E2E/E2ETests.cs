@@ -211,7 +211,6 @@ public class FrontPageTests : PageTest
     }
 
     [Fact]
-    // TODO: When user deletes own observation, the observation disappears and stays gone after a reload
     public async Task DeletedObservationDisappears()
     {
         var email = $"test{Guid.NewGuid():N}@example.com";
@@ -245,11 +244,13 @@ public class FrontPageTests : PageTest
 
         await Expect(postedObservation).ToHaveCountAsync(1);
 
+        // Page.Dialog is an event that fires when a dialog opens, and '+=' means our function will run when the event happens. This is how we accept the dialog.
+        Page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
+
         await postedObservation
             .GetByRole(AriaRole.Button, new() { Name = "Delete" })
             .ClickAsync();
 
-        Page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
 
         var emptyMessage = Page.GetByText("There are no observations so far.");
 
@@ -263,7 +264,82 @@ public class FrontPageTests : PageTest
     }
 
     [Fact]
-    // TODO: There's no delete button on other user's posts
+    public async Task DeleteObservationsOnForgetMe()
+    {
+        var email = $"test{Guid.NewGuid():N}@example.com";
+        const string password = "Test123!";
+        var observationText = $"Observation to delete {Guid.NewGuid()}";
+
+        await RegisterTestAccount(email, password);
+        await LogInTestAccount(email, password);
+
+        await Page.GotoAsync(_app.BaseUrl);
+
+        // Create an observation
+        await Page.GetByText("Create post", new() { Exact = true }).ClickAsync();
+
+        var observationInput = Page.Locator("textarea[name='Text']");
+        await observationInput.FillAsync(observationText);
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Post" }).ClickAsync();
+
+        var postedObservation = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = observationText });
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        await Page.ReloadAsync();
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        // Navigate to About Me
+        await Page.Locator("a[href='/AboutMe']").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "About Me", Exact = true })).ToBeVisibleAsync();
+
+        await Page.Locator("button[name='askForget']").ClickAsync();
+        await Page.Locator("button[name='deleteObservations']").ClickAsync();
+
+        // Confirm observation is deleted
+        await Expect(Page).ToHaveURLAsync(_app.BaseUrl);
+
+        await Expect(postedObservation).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task KeepObservationsOnForgetMe()
+    {
+        var email = $"test{Guid.NewGuid():N}@example.com";
+        const string password = "Test123!";
+        var observationText = $"Observation to delete {Guid.NewGuid()}";
+
+        await RegisterTestAccount(email, password);
+        await LogInTestAccount(email, password);
+
+        await Page.GotoAsync(_app.BaseUrl);
+
+        // Create an observation
+        await Page.GetByText("Create post", new() { Exact = true }).ClickAsync();
+
+        var observationInput = Page.Locator("textarea[name='Text']");
+        await observationInput.FillAsync(observationText);
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Post" }).ClickAsync();
+
+        var postedObservation = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = observationText });
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        await Page.ReloadAsync();
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        // Navigate to About Me
+        await Page.Locator("a[href='/AboutMe']").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "About Me", Exact = true })).ToBeVisibleAsync();
+
+        await Page.Locator("button[name='askForget']").ClickAsync();
+        await Page.Locator("button[name='keepObservations']").ClickAsync();
+
+        // Confirm observation is deleted
+        await Expect(Page).ToHaveURLAsync(_app.BaseUrl);
+        await Expect(postedObservation).ToBeVisibleAsync();
+        await Expect(postedObservation.GetByText("deleted user")).ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task NoDeleteButtonOnOtherUsersPosts()
     {
         var email = $"test{Guid.NewGuid():N}@example.com";
@@ -313,7 +389,6 @@ public class FrontPageTests : PageTest
 
     [Fact]
     public async Task UserCantPostCommentWithoutText()
-    // TODO: When user tries to post a comment without text, it shows an error message
     {
         var email = $"test{Guid.NewGuid():N}@example.com";
         const string password = "Test123!";
@@ -446,9 +521,6 @@ public class FrontPageTests : PageTest
         var audioPlayer = Page.Locator("audio");
         await Expect(audioPlayer).Not.ToBeVisibleAsync();
     }
-
-    // TODO: After "Forget me, keep observations", all the user's posts now show "deleted user"
-    // TODO: After "Forget me, delete observations", all the user's posts are gone
 
     // TODO: User can upload an image
     // TODO: User can't upload an image without selecting the license
