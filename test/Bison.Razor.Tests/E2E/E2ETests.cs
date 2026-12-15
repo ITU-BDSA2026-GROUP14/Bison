@@ -367,7 +367,6 @@ public class FrontPageTests : PageTest
             .GetByRole(AriaRole.Button, new() { Name = "Delete" })
             .ClickAsync();
 
-
         var emptyMessage = Page.GetByText("There are no observations so far.");
 
         await Expect(emptyMessage).ToBeVisibleAsync();
