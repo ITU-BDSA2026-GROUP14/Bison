@@ -63,3 +63,6 @@ Claude was used to check the merged pagination against the taxon filter. It help
 
 15-12-2026 Hannibal:
 Claude was used to diagnose why the VS Code C# Doctor asked for .NET SDK 10.0.400 after a git pull on test-ui. It helped us see that the repo still targets net8.0 and the pull only changed the CI workflow, and that the requirement comes from a newly updated C# Dev Kit extension plus the PATH order of two installed SDKs. Since the project must stay on .NET 8, it also helped us find the Dev Kit setting that selects the SDK for VS Code only, so the terminal can stay on SDK 8, and to understand the follow-up C# Doctor error about the .NET 8 runtime missing from the SDK 10 install. It also explained the warnings in the dotnet build output that followed.
+
+15-12-2026 Hannibal:
+Claude was used to plan how to test image upload with Playwright. It helped us see how to send a test image with SetInputFilesAsync with a real image file copied to the test output folder through the csproj. It also helped us write the tests for posting an image without a license.

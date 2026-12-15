@@ -210,6 +210,86 @@ public class FrontPageTests : PageTest
         await Expect(postedObservation).ToBeVisibleAsync();
     }
 
+    [Theory]
+    [InlineData("heron.jpeg")]
+    [InlineData("heron.jpg")]
+    [InlineData("heron.png")]
+    public async Task CanUserUploadImage(string fileName)
+    {
+        var imagePath = Path.Combine(AppContext.BaseDirectory, "TestData", fileName);
+
+        var email = $"test{Guid.NewGuid():N}@example.com";
+        const string password = "Test123!";
+        var observationText = Guid.NewGuid().ToString();
+
+        await RegisterTestAccount(email, password);
+        await LogInTestAccount(email, password);
+
+        await Page.GotoAsync(_app.BaseUrl);
+
+        // Create post
+        await Page.GetByText("Create post", new() { Exact = true }).ClickAsync();
+
+        var observationInput = Page.Locator("textarea[name='Text']");
+        await observationInput.FillAsync(observationText);
+
+        // Upload image
+        await Page.Locator("input[name='Picture']").SetInputFilesAsync(imagePath);
+        await Page.Locator("#license-select").SelectOptionAsync("CC BY");
+
+        // Post observation
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Post" }).ClickAsync();
+
+        var postedObservation = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = observationText });
+
+        await Expect(postedObservation).ToBeVisibleAsync();
+        await Page.ReloadAsync();
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        var picture = postedObservation.GetByRole(AriaRole.Img, new() { Name = "Picture of the observation" });
+        await Expect(picture).ToBeVisibleAsync();
+        await Expect(picture).ToHaveJSPropertyAsync("naturalWidth", 77); // The width of the uploaded image
+    }
+
+    [Fact]
+    public async Task LicenseRequiredForImage()
+    {
+        var imagePath = Path.Combine(AppContext.BaseDirectory, "TestData", "heron.jpg");
+
+        var email = $"test{Guid.NewGuid():N}@example.com";
+        const string password = "Test123!";
+        var observationText = Guid.NewGuid().ToString();
+
+        await RegisterTestAccount(email, password);
+        await LogInTestAccount(email, password);
+
+        await Page.GotoAsync(_app.BaseUrl);
+
+        // Create post
+        await Page.GetByText("Create post", new() { Exact = true }).ClickAsync();
+
+        var observationInput = Page.Locator("textarea[name='Text']");
+        await observationInput.FillAsync(observationText);
+
+        // Upload image
+        await Page.Locator("input[name='Picture']").SetInputFilesAsync(imagePath);
+
+        // License selector only appears if a picture is uploaded
+        var license = Page.Locator("#license-select");
+        await Expect(license).ToBeVisibleAsync();
+
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Post" }).ClickAsync();
+
+        // #license-select:invalid describes the CSS pseudo element that displays as an error and tells user they must select a license for the uploaded image
+        await Expect(Page.Locator("#license-select:invalid")).ToBeVisibleAsync();
+        await Expect(observationInput).ToHaveValueAsync(observationText);
+
+        // Confirm nothing is saved
+        await Page.GotoAsync(_app.BaseUrl);
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Public Timeline" })).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = observationText })).ToHaveCountAsync(0);
+    }
+
     [Fact]
     public async Task DeletedObservationDisappears()
     {
@@ -522,8 +602,8 @@ public class FrontPageTests : PageTest
         await Expect(audioPlayer).Not.ToBeVisibleAsync();
     }
 
-    // TODO: User can upload an image
-    // TODO: User can't upload an image without selecting the license
+
+
     // TODO: Filtering on species, shows only those specific species
     // TODO: "About me"-page shows user's own posts
 }
