@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Text.RegularExpressions;
+using Bison.Core.Models;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Playwright;
 using Microsoft.Playwright.Xunit;
@@ -191,7 +192,7 @@ public class FrontPageTests : PageTest
     {
         var email = $"test{Guid.NewGuid():N}@example.com";
         const string password = "Test123!";
-        var observationText = "A heron by the lake";
+        var observationText = Guid.NewGuid().ToString();
 
         await RegisterTestAccount(email, password);
         await LogInTestAccount(email, password);
@@ -637,5 +638,18 @@ public class FrontPageTests : PageTest
         await Expect(audioPlayer).Not.ToBeVisibleAsync();
     }
 
-    // TODO: Filtering on species, shows only those specific species
+    [Fact]
+    public async Task FilterBySpecies()
+    {
+        await Page.GotoAsync(_app.BaseUrl);
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Public Timeline" })).ToBeVisibleAsync();
+
+        // Filter species
+        await Page.GetByLabel("Filter by taxon").SelectOptionAsync(new SelectOptionValue { Label = "Pelikaner" });
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Filter", Exact = true }).ClickAsync();
+
+        var posts = Page.Locator("#messagelist").GetByRole(AriaRole.Listitem);
+        await Expect(posts).ToHaveCountAsync(1);
+        await Expect(posts).ToContainTextAsync("A pelican");
+    }
 }
