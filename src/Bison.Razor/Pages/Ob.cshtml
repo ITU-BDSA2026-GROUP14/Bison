@@ -42,7 +42,7 @@
         @if (User.Identity?.IsAuthenticated == true)
         {
             <div class="observationbox">
-                <h3>What do you think it is, @(User.Identity.Name)?</h3>
+                <h4>What do you think it is, @(User.Identity.Name)?</h4>
                 <form method="post" asp-page-handler="Proposal" asp-route-id="@Model.Observation.Id">
                     <p>
                         <select asp-for="ProposalTaxonId">
@@ -104,7 +104,7 @@
         @if (User.Identity?.IsAuthenticated == true)
         {
             <div class="observationbox">
-                <h3>What do you want to say, @(User.Identity.Name)?</h3>
+                <h4>What do you want to say, @(User.Identity.Name)?</h4>
                 <form method="post" asp-page-handler="Comment" asp-route-id="@Model.Observation.Id">
                     <input style="float: left" type="text" asp-for="CommentText">
                     <input type="submit" value="Comment">
