@@ -221,7 +221,7 @@ public class PostRepository : IPostRepository
         var author = await _context.Authors.FirstOrDefaultAsync(a => a.Email == authorEmail);
         if (author is null)
         {
-            // TODO: Why is UserName = authorEmail ?
+            // TODO: Why is UserName = authorEmail? Shouldn't it only be possible to make an observation if you have an author
             author = new Author { UserName = authorEmail, Email = authorEmail };
             _context.Authors.Add(author);
         }
