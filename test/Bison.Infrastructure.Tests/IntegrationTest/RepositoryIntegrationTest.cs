@@ -188,4 +188,71 @@ public class RepositoryIntegrationTest : TestDatabase
             Assert.Null(after.UserId);
         }
     }
+
+    [Fact]
+    public async Task GetObservations_Pagination()
+    {
+        var repository = new PostRepository(Context);
+
+        // Database already has 3 observations.
+        // Add 30 observations to test pagination.
+        // With pageSize = 32, the second page should have 1 observation
+        for (int i = 0; i < 30; i++)
+        {
+            await repository.CreateObservation("example@example.com", Guid.NewGuid().ToString(), null, null, null);
+        }
+
+        var p1 = await repository.GetObservations(1);
+        var p2 = await repository.GetObservations(2);
+
+        Assert.True(p1.Count() == 32);
+        Assert.True(p2.Count() == 1);
+    }
+
+    [Fact]
+    public async Task GetObservationsWithTaxa_IncludesTaxon()
+    {
+        var repository = new PostRepository(Context);
+        Context.ChangeTracker.Clear();
+
+        var observations = await repository.GetObservationsWithTaxa();
+
+        var heron = observations.Single(o => o.PostId == 1);
+        Assert.Equal("Fiskehejre", heron.Taxon?.VernacularName);
+    }
+
+    [Fact]
+    public async Task GetObservationsWithTaxa_IncludesTaxonParent()
+    {
+        var repository = new PostRepository(Context);
+        await repository.DeleteObservation(2, "anton@gmail.com"); // Delete the bear observation. Bear's taxon is Hejrer. Need to remove it to ensure no false positives.
+        Context.ChangeTracker.Clear();
+
+        var observations = await repository.GetObservationsWithTaxa();
+
+        var heron = observations.Single(o => o.PostId == 1);
+        Assert.Equal("Hejrer", heron.Taxon?.Parent.VernacularName);
+    }
+
+    [Fact]
+    public async Task GetObservation_ReturnsUsernameAndLicense()
+    {
+        var repository = new PostRepository(Context);
+        Context.ChangeTracker.Clear();
+
+        // Post observation
+        var text = Guid.NewGuid().ToString();
+        var email = "petra@gmail.com";
+        byte[] picBytes = [1, 2, 3];
+        var license = "CC BY 4.0";
+        await repository.CreateObservation(email, text, picBytes, "image/png", license);
+        Context.ChangeTracker.Clear();
+
+        var id = (await Context.Observations.SingleAsync(o => o.Text == text)).PostId;
+
+        var observation = await repository.GetObservation(id);
+
+        Assert.Equal("Petra", observation.UserName);
+        Assert.Equal(license, observation.License);
+    }
 }

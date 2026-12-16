@@ -22,6 +22,7 @@ public class PostRepository : IPostRepository
     {
         var obs = await _context.Observations
         .Include(o => o.Author)
+        .Include(o => o.Image)
         .FirstOrDefaultAsync(o => o.PostId == observationId);
 
         if (obs is null) return null;
@@ -38,7 +39,7 @@ public class PostRepository : IPostRepository
     }
 
     // Retrieves all Observations from the database
-    public async Task<List<ObservationDTO>> GetObservations(int page)
+    public async Task<List<ObservationDTO>> GetObservations(int page = 1)
     {
         return await _context.Observations
         .OrderByDescending(o => o.TimeStamp)
