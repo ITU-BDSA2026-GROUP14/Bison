@@ -24,7 +24,8 @@ public class BisonFixture : IAsyncLifetime
     private BisonDBContext Context;
 
     // Starts once iniated 
-    public async Task InitializeAsync() {
+    public async Task InitializeAsync()
+    {
 
         // delete test database if it exists
         if (File.Exists(_dbPath)) File.Delete(_dbPath);
@@ -58,7 +59,8 @@ public class BisonFixture : IAsyncLifetime
         // check if its actually running 
         // it might be slow in the beginning 
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
-        for (var i = 0; i < 60; i++){
+        for (var i = 0; i < 60; i++)
+        {
             if (_app.HasExited)
                 throw new Exception("App crashed on startup:\n" + await _app.StandardError.ReadToEndAsync());
 
@@ -68,8 +70,8 @@ public class BisonFixture : IAsyncLifetime
                 if (res.IsSuccessStatusCode) return;
             }
             // dont do anything if excption is thrown and wait
-            catch (HttpRequestException) {}
-            catch (TaskCanceledException) {}
+            catch (HttpRequestException) { }
+            catch (TaskCanceledException) { }
             await Task.Delay(500);
         }
         // if app didnt startup
@@ -77,17 +79,20 @@ public class BisonFixture : IAsyncLifetime
     }
 
     // called once done
-    public Task DisposeAsync() {
-        if (_app is { HasExited: false }) {
+    public Task DisposeAsync()
+    {
+        if (_app is { HasExited: false })
+        {
             _app.Kill(entireProcessTree: true);
-        } 
+        }
 
         Context.Dispose();
         return Task.CompletedTask;
     }
 
     // creates the DTOs in the database 
-    public void Seed(BisonDBContext context) {
+    public void Seed(BisonDBContext context)
+    {
         var epoch = new DateTime(1970, 1, 1, 0, 0, 0);
 
         var hejrer = new Taxon { TaxonId = 1, dwc_TaxonID = "test-hejrer", VernacularName = "Hejrer" };
@@ -97,14 +102,14 @@ public class BisonFixture : IAsyncLifetime
         var petra = new Author { Id = "1", UserName = "Petra", Email = "petra@gmail.com" };
         var anton = new Author { Id = "2", UserName = "Anton", Email = "anton@gmail.com" };
 
-        var heron   = new Observation { PostId = 1, Author = petra, Taxon = fiskehejre, Text = "A heron",   TimeStamp = epoch };
-        var bear    = new Observation { PostId = 2, Author = anton, Taxon = hejrer,     Text = "A bear",    TimeStamp = epoch };
-        var pelican = new Observation { PostId = 3, Author = anton, Taxon = pelikaner,  Text = "A pelican", TimeStamp = epoch };
+        var heron = new Observation { PostId = 1, Author = petra, Taxon = fiskehejre, Text = "A heron", TimeStamp = epoch };
+        var bear = new Observation { PostId = 2, Author = anton, Taxon = hejrer, Text = "A bear", TimeStamp = epoch };
+        var pelican = new Observation { PostId = 3, Author = anton, Taxon = pelikaner, Text = "A pelican", TimeStamp = epoch };
 
-        var comment1  = new Comment  { PostId = 4, Author = anton, Observation = heron, Text = "Great spot!", TimeStamp = epoch };
-        var comment2  = new Comment  { PostId = 5, Author = petra, Observation = heron, Text = "YOOOOOO SHUT YOUR BITCH ASS UP", TimeStamp = epoch };
+        var comment1 = new Comment { PostId = 4, Author = anton, Observation = heron, Text = "Great spot!", TimeStamp = epoch };
+        var comment2 = new Comment { PostId = 5, Author = petra, Observation = heron, Text = "YOOOOOO SHUT YOUR BITCH ASS UP", TimeStamp = epoch };
 
-        var proposal1 = new Proposal { PostId = 6, Author = petra, Observation = bear,    Taxon = pelikaner, Text = "Maybe a pelican?", TimeStamp = epoch };
+        var proposal1 = new Proposal { PostId = 6, Author = petra, Observation = bear, Taxon = pelikaner, Text = "Maybe a pelican?", TimeStamp = epoch };
         var proposal2 = new Proposal { PostId = 7, Author = anton, Observation = pelican, Taxon = pelikaner, Text = "WTFFFF IS THAT HOLY SHITTTTT", TimeStamp = epoch };
         var proposal3 = new Proposal { PostId = 8, Author = anton, Observation = heron, Taxon = fiskehejre, Text = "That looks like a heron to me", TimeStamp = epoch };
 

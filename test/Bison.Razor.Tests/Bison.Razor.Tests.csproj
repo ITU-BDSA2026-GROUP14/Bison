@@ -33,4 +33,8 @@
   <ItemGroup>
     <None Include="../../src/Bison.Core/Data/schema.sql" Link="schema.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>  
+
+  <ItemGroup>
+    <None Update="TestData\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   </Project>

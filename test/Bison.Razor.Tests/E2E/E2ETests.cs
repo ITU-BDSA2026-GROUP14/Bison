@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Text.RegularExpressions;
+using Bison.Core.Models;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Playwright;
 using Microsoft.Playwright.Xunit;
@@ -191,7 +192,7 @@ public class FrontPageTests : PageTest
     {
         var email = $"test{Guid.NewGuid():N}@example.com";
         const string password = "Test123!";
-        var observationText = "A heron by the lake";
+        var observationText = Guid.NewGuid().ToString();
 
         await RegisterTestAccount(email, password);
         await LogInTestAccount(email, password);
@@ -211,7 +212,121 @@ public class FrontPageTests : PageTest
     }
 
     [Fact]
-    // TODO: When user deletes own observation, the observation disappears and stays gone after a reload
+    public async Task AboutMeShowsUserObservations()
+    {
+        var email = $"test{Guid.NewGuid():N}@example.com";
+        const string password = "Test123!";
+        var observationText = Guid.NewGuid().ToString();
+
+        await RegisterTestAccount(email, password);
+        await LogInTestAccount(email, password);
+
+        // Post an observation
+        await Page.GotoAsync(_app.BaseUrl);
+        await Page.GetByText("Create post", new() { Exact = true }).ClickAsync();
+
+        var observationInput = Page.Locator("textarea[name='Text']");
+        await observationInput.FillAsync(observationText);
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Post" }).ClickAsync();
+
+        var postedObservation = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = observationText });
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        await Page.ReloadAsync();
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        // Navigate to /AboutMe
+        await Page.Locator("a[href='/AboutMe']").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "About Me", Exact = true })).ToBeVisibleAsync();
+
+        // Confirm user's observation is displayed
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        // Confirm other observations are not displayed
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "My observations (1)", Exact = true })).ToBeVisibleAsync();
+    }
+
+    [Theory]
+    [InlineData("heron.jpeg")]
+    [InlineData("heron.jpg")]
+    [InlineData("heron.png")]
+    public async Task CanUserUploadImage(string fileName)
+    {
+        var imagePath = Path.Combine(AppContext.BaseDirectory, "TestData", fileName);
+
+        var email = $"test{Guid.NewGuid():N}@example.com";
+        const string password = "Test123!";
+        var observationText = Guid.NewGuid().ToString();
+
+        await RegisterTestAccount(email, password);
+        await LogInTestAccount(email, password);
+
+        await Page.GotoAsync(_app.BaseUrl);
+
+        // Create post
+        await Page.GetByText("Create post", new() { Exact = true }).ClickAsync();
+
+        var observationInput = Page.Locator("textarea[name='Text']");
+        await observationInput.FillAsync(observationText);
+
+        // Upload image
+        await Page.Locator("input[name='Picture']").SetInputFilesAsync(imagePath);
+        await Page.Locator("#license-select").SelectOptionAsync("CC BY");
+
+        // Post observation
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Post" }).ClickAsync();
+
+        var postedObservation = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = observationText });
+
+        await Expect(postedObservation).ToBeVisibleAsync();
+        await Page.ReloadAsync();
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        var picture = postedObservation.GetByRole(AriaRole.Img, new() { Name = "Picture of the observation" });
+        await Expect(picture).ToBeVisibleAsync();
+        await Expect(picture).ToHaveJSPropertyAsync("naturalWidth", 77); // The width of the uploaded image
+    }
+
+    [Fact]
+    public async Task LicenseRequiredForImage()
+    {
+        var imagePath = Path.Combine(AppContext.BaseDirectory, "TestData", "heron.jpg");
+
+        var email = $"test{Guid.NewGuid():N}@example.com";
+        const string password = "Test123!";
+        var observationText = Guid.NewGuid().ToString();
+
+        await RegisterTestAccount(email, password);
+        await LogInTestAccount(email, password);
+
+        await Page.GotoAsync(_app.BaseUrl);
+
+        // Create post
+        await Page.GetByText("Create post", new() { Exact = true }).ClickAsync();
+
+        var observationInput = Page.Locator("textarea[name='Text']");
+        await observationInput.FillAsync(observationText);
+
+        // Upload image
+        await Page.Locator("input[name='Picture']").SetInputFilesAsync(imagePath);
+
+        // License selector only appears if a picture is uploaded
+        var license = Page.Locator("#license-select");
+        await Expect(license).ToBeVisibleAsync();
+
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Post" }).ClickAsync();
+
+        // #license-select:invalid describes the CSS pseudo element that displays as an error and tells user they must select a license for the uploaded image
+        await Expect(Page.Locator("#license-select:invalid")).ToBeVisibleAsync();
+        await Expect(observationInput).ToHaveValueAsync(observationText);
+
+        // Confirm nothing is saved
+        await Page.GotoAsync(_app.BaseUrl);
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Public Timeline" })).ToBeVisibleAsync();
+        await Expect(Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = observationText })).ToHaveCountAsync(0);
+    }
+
+    [Fact]
     public async Task DeletedObservationDisappears()
     {
         var email = $"test{Guid.NewGuid():N}@example.com";
@@ -245,6 +360,7 @@ public class FrontPageTests : PageTest
 
         await Expect(postedObservation).ToHaveCountAsync(1);
 
+        // Page.Dialog is an event that fires when a dialog opens, and '+=' means our function will run when the event happens. This is how we accept the dialog.
         Page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
 
         await postedObservation
@@ -263,7 +379,82 @@ public class FrontPageTests : PageTest
     }
 
     [Fact]
-    // TODO: There's no delete button on other user's posts
+    public async Task DeleteObservationsOnForgetMe()
+    {
+        var email = $"test{Guid.NewGuid():N}@example.com";
+        const string password = "Test123!";
+        var observationText = $"Observation to delete {Guid.NewGuid()}";
+
+        await RegisterTestAccount(email, password);
+        await LogInTestAccount(email, password);
+
+        await Page.GotoAsync(_app.BaseUrl);
+
+        // Create an observation
+        await Page.GetByText("Create post", new() { Exact = true }).ClickAsync();
+
+        var observationInput = Page.Locator("textarea[name='Text']");
+        await observationInput.FillAsync(observationText);
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Post" }).ClickAsync();
+
+        var postedObservation = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = observationText });
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        await Page.ReloadAsync();
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        // Navigate to About Me
+        await Page.Locator("a[href='/AboutMe']").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "About Me", Exact = true })).ToBeVisibleAsync();
+
+        await Page.Locator("button[name='askForget']").ClickAsync();
+        await Page.Locator("button[name='deleteObservations']").ClickAsync();
+
+        // Confirm observation is deleted
+        await Expect(Page).ToHaveURLAsync(_app.BaseUrl);
+
+        await Expect(postedObservation).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task KeepObservationsOnForgetMe()
+    {
+        var email = $"test{Guid.NewGuid():N}@example.com";
+        const string password = "Test123!";
+        var observationText = $"Observation to delete {Guid.NewGuid()}";
+
+        await RegisterTestAccount(email, password);
+        await LogInTestAccount(email, password);
+
+        await Page.GotoAsync(_app.BaseUrl);
+
+        // Create an observation
+        await Page.GetByText("Create post", new() { Exact = true }).ClickAsync();
+
+        var observationInput = Page.Locator("textarea[name='Text']");
+        await observationInput.FillAsync(observationText);
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Post" }).ClickAsync();
+
+        var postedObservation = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = observationText });
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        await Page.ReloadAsync();
+        await Expect(postedObservation).ToBeVisibleAsync();
+
+        // Navigate to About Me
+        await Page.Locator("a[href='/AboutMe']").ClickAsync();
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "About Me", Exact = true })).ToBeVisibleAsync();
+
+        await Page.Locator("button[name='askForget']").ClickAsync();
+        await Page.Locator("button[name='keepObservations']").ClickAsync();
+
+        // Confirm observation is deleted
+        await Expect(Page).ToHaveURLAsync(_app.BaseUrl);
+        await Expect(postedObservation).ToBeVisibleAsync();
+        await Expect(postedObservation.GetByText("deleted user")).ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task NoDeleteButtonOnOtherUsersPosts()
     {
         var email = $"test{Guid.NewGuid():N}@example.com";
@@ -313,7 +504,6 @@ public class FrontPageTests : PageTest
 
     [Fact]
     public async Task UserCantPostCommentWithoutText()
-    // TODO: When user tries to post a comment without text, it shows an error message
     {
         var email = $"test{Guid.NewGuid():N}@example.com";
         const string password = "Test123!";
@@ -402,12 +592,27 @@ public class FrontPageTests : PageTest
     }
 
     [Fact]
-    // TODO: When a user is logged out, there's no button to create post, post comment, or make proposal
-    public async Task NoCreatePostForAnonymousUser()
+    public async Task AnonymousUserCantMakeObservation()
     {
         await Page.GotoAsync(_app.BaseUrl);
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Public Timeline" })).ToBeVisibleAsync();
         await Expect(Page.GetByText("Create post", new() { Exact = true })).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task AnonymousUserCantMakeCommentOrProposal()
+    {
+        await Page.GotoAsync(_app.BaseUrl);
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Public Timeline" })).ToBeVisibleAsync();
+
+        await Page.Locator("#messagelist")
+            .GetByRole(AriaRole.Listitem)
+            .Filter(new() { HasText = "A heron" })
+            .GetByRole(AriaRole.Link, new() { Name = "Comments & proposals" })
+            .ClickAsync();
+
+        await Expect(Page.Locator("#post-comment-box")).ToHaveCountAsync(0);
+        await Expect(Page.Locator("#post-proposal-box")).ToHaveCountAsync(0);
     }
 
     [Fact]
@@ -432,11 +637,18 @@ public class FrontPageTests : PageTest
         await Expect(audioPlayer).Not.ToBeVisibleAsync();
     }
 
-    // TODO: After "Forget me, keep observations", all the user's posts now show "deleted user"
-    // TODO: After "Forget me, delete observations", all the user's posts are gone
+    [Fact]
+    public async Task FilterBySpecies()
+    {
+        await Page.GotoAsync(_app.BaseUrl);
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Public Timeline" })).ToBeVisibleAsync();
 
-    // TODO: User can upload an image
-    // TODO: User can't upload an image without selecting the license
-    // TODO: Filtering on species, shows only those specific species
-    // TODO: "About me"-page shows user's own posts
+        // Filter species
+        await Page.GetByLabel("Filter by taxon").SelectOptionAsync(new SelectOptionValue { Label = "Pelikaner" });
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Filter", Exact = true }).ClickAsync();
+
+        var posts = Page.Locator("#messagelist").GetByRole(AriaRole.Listitem);
+        await Expect(posts).ToHaveCountAsync(1);
+        await Expect(posts).ToContainTextAsync("A pelican");
+    }
 }
