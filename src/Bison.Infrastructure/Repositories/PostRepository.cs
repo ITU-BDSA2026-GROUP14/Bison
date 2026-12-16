@@ -100,7 +100,7 @@ public class PostRepository : IPostRepository
     }
 
     // Retrieves all Comments for a specific Observation
-    public async Task<List<CommentDTO>> GetCommentsForObservation(int observationId, int page)
+    public async Task<List<CommentDTO>> GetCommentsForObservation(int observationId, int page = 1)
     {
         var comments = await _context.Comments
         .Include(o => o.Author)
@@ -121,7 +121,7 @@ public class PostRepository : IPostRepository
     }
 
     // Retrieves all Comments by a specific Author
-    public async Task<List<CommentDTO>> GetCommentsByAuthor(string id, int page)
+    public async Task<List<CommentDTO>> GetCommentsByAuthor(string id, int page = 1)
     {
         var comments = await _context.Comments
         .Include(o => o.Author)
@@ -163,7 +163,7 @@ public class PostRepository : IPostRepository
     }
 
     // Retrieves all Proposals for a specific Observation
-    public async Task<List<ProposalDTO>> GetProposalsForObservation(int observationId, int page)
+    public async Task<List<ProposalDTO>> GetProposalsForObservation(int observationId, int page = 1)
     {
         var proposals = await _context.Proposals
         .Include(o => o.Author)

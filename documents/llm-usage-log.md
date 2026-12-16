@@ -71,3 +71,6 @@ Claude was used to diagnose why the VS Code C# Doctor asked for .NET SDK 10.0.40
 15-12-2026 Hannibal:
 Claude was used to plan how to test image upload with Playwright. It helped us see how to send a test image with SetInputFilesAsync with a real image file copied to the test output folder through the csproj. It also helped us write the tests for posting an image without a license.
   
+
+16-12-2026 Hannibal:
+Claude was used to explain what a repository integration test is and how to write one with the project's PostRepository and TestDatabase.
