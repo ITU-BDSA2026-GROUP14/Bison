@@ -63,3 +63,6 @@ Claude was used to check the merged pagination against the taxon filter. It help
 
 07-12-2026 Simon Skouboe:
 Claude was used to find out why the .NET Build and Test workflow failed. It helped us see that DeletedObservationDisappears registered the Playwright dialog handler after clicking Delete, so the confirm() popup was auto-dismissed and the observation was never deleted.
+
+16-12-2026 Filip Jacobsen:
+Copilot was used to pin the requested NuGet package versions in the affected project files and validate the solution with restore and build. It also checked the resulting package graph and identified that System.Text.Json 8.0.4 is still reported as vulnerable by the current NuGet audit source.
