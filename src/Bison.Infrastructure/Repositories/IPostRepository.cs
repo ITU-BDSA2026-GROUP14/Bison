@@ -111,12 +111,12 @@ public interface IPostRepository
     Task<ImageDTO?> GetImage(int imageId);
 
     /// <summary> Writes a new <see cref="Observation"/> into the database</summary>
-    /// <param name="authorEmail">The <see cref="Author"/>s email</param>
+    /// <param name="author">The <see cref="Author"/> entity</param>
     /// <param name="text">The observations text</param>
     /// <param name="picture">The data, <see cref="Image"> can be null</param>
     /// <param name="pictureContentType">The images format, can be null</param>
     /// <param name="license">The images license, can be null</param>
-    Task CreateObservation(string authorEmail, string text, byte[]? picture, string? pictureContentType, string? license);
+    Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license);
 
     /// <summary>Retrieves all <see cref="Taxon"/>s sorted by name</summary>
     /// <remarks> Used for choosing a proposal on the frontpage</remarks>
@@ -153,7 +153,7 @@ public interface IPostRepository
     /// <param name="id">The <see cref="Author"/> unique ID</param>
     /// <returns> A list of <see cref="ObservationDTO"/>s </returns>
     Task<List<ObservationDTO>> GetAllObservationsByAuthor(string id);
-    
+
     /// <summary>Retrieves all <see cref="Comment"/>s from a <see cref="Author"/> </summary>
     /// <remarks>Used for the creation of <see cref="UserDataDTO"/> </remarks>
     /// <param name="id">The Authors unique ID</param>
