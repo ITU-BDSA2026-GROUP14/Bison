@@ -29,7 +29,7 @@ builder.Services.AddAuthentication().AddGitHub(options =>
     builder.Configuration["Authentication:GitHub:ClientSecret"]!;
 
     // redirects to login if user cancled OAuth 
-    options.AccessDeniedPath = "/Account/Login";
+    options.AccessDeniedPath = "/Identity/Account/Login";
 });
 
 // Add services to the container.
