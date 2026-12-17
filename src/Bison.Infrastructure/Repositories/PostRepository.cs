@@ -2,6 +2,7 @@ using Bison.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Bison.Core.DTOs;
 using Bison.Core.Models;
+using System.Net;
 
 namespace Bison.Infrastructure.Repositories;
 
@@ -22,6 +23,7 @@ public class PostRepository : IPostRepository
     {
         var obs = await _context.Observations
         .Include(o => o.Author)
+        .Include(o => o.Image)
         .FirstOrDefaultAsync(o => o.PostId == observationId);
 
         if (obs is null) return null;
@@ -38,7 +40,7 @@ public class PostRepository : IPostRepository
     }
 
     // Retrieves all Observations from the database
-    public async Task<List<ObservationDTO>> GetObservations(int page)
+    public async Task<List<ObservationDTO>> GetObservations(int page = 1)
     {
         return await _context.Observations
         .OrderByDescending(o => o.TimeStamp)
@@ -100,7 +102,7 @@ public class PostRepository : IPostRepository
     }
 
     // Retrieves all Comments for a specific Observation
-    public async Task<List<CommentDTO>> GetCommentsForObservation(int observationId, int page)
+    public async Task<List<CommentDTO>> GetCommentsForObservation(int observationId, int page = 1)
     {
         var comments = await _context.Comments
         .Include(o => o.Author)
@@ -121,7 +123,7 @@ public class PostRepository : IPostRepository
     }
 
     // Retrieves all Comments by a specific Author
-    public async Task<List<CommentDTO>> GetCommentsByAuthor(string id, int page)
+    public async Task<List<CommentDTO>> GetCommentsByAuthor(string id, int page = 1)
     {
         var comments = await _context.Comments
         .Include(o => o.Author)
@@ -163,7 +165,7 @@ public class PostRepository : IPostRepository
     }
 
     // Retrieves all Proposals for a specific Observation
-    public async Task<List<ProposalDTO>> GetProposalsForObservation(int observationId, int page)
+    public async Task<List<ProposalDTO>> GetProposalsForObservation(int observationId, int page = 1)
     {
         var proposals = await _context.Proposals
         .Include(o => o.Author)
@@ -216,25 +218,23 @@ public class PostRepository : IPostRepository
         );
     }
 
-    public async Task CreateObservation(string authorEmail, string text, byte[]? picture, string? pictureContentType, string? license)
+    public async Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license)
     {
-        var author = await _context.Authors.FirstOrDefaultAsync(a => a.Email == authorEmail);
-        if (author is null)
-        {
-            // TODO: Why is UserName = authorEmail ?
-            author = new Author { UserName = authorEmail, Email = authorEmail };
-            _context.Authors.Add(author);
-        }
+        var author = await _context.Authors.FindAsync(authorId)
+            ?? throw new InvalidOperationException($"No author with id {authorId}");
+        
         var observation = new Observation
         {
             Text = text,
             TimeStamp = DateTime.Now,
             Author = author
         };
+
         if (picture != null)
         {
             observation.Image = new Image { Data = picture, ContentType = pictureContentType!, License = license };
         }
+
         _context.Observations.Add(observation);
         await _context.SaveChangesAsync();
     }

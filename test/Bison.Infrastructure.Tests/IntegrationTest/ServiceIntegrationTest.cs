@@ -64,16 +64,16 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Null(created.ImageId);
     }
 
-    [Fact]
-    public async Task CreateObservationByNewUserTest()
+   [Fact]
+    public async Task CreateObservationByUnknownUserTest()
     {
         var service = CreateService();
 
-        await service.CreateObservation("new@example.com", "My first bird", null, null, null);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.CreateObservation("new@example.com", "My first bird", null, null, null));
 
-        var newest = (await service.GetObservations(1)).First();
-        Assert.Equal("My first bird", newest.Text);
-        Assert.Equal("new@example.com", newest.UserName);
+        var observations = await service.GetObservations(1);
+        Assert.DoesNotContain(observations, o => o.Text == "My first bird");
     }
 
     [Fact]
