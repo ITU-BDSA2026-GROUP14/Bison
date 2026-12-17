@@ -29,12 +29,15 @@ public class RepositoryIntegrationTest : TestDatabase
     {
         var repository = new PostRepository(Context);
 
+        // Create author
+        var email = $"{Guid.NewGuid()}@bison.com";
+        var id = await repository.CreateAuthor(Guid.NewGuid().ToString(), email);
+
         // Post observation
         var text = Guid.NewGuid().ToString();
-        var email = $"{Guid.NewGuid()}@bison.com";
         byte[] picBytes = [1, 2, 3];
         var license = "CC BY 4.0";
-        await repository.CreateObservation(email, text, picBytes, "image/png", license);
+        await repository.CreateObservation(id, text, picBytes, "image/png", license);
         Context.ChangeTracker.Clear();
 
         // Retrieve observation
@@ -45,9 +48,9 @@ public class RepositoryIntegrationTest : TestDatabase
 
         // Assert
         Assert.Equal(observation.Text, text);
-        Assert.Equal(observation.Author.Email, email);
-        Assert.Equal(observation.Image.Data, picBytes);
-        Assert.Equal(observation.Image.License, license);
+        Assert.Equal(observation.Author?.Email, email);
+        Assert.Equal(observation.Image?.Data, picBytes);
+        Assert.Equal(observation.Image?.License, license);
     }
 
     [Fact]
@@ -194,12 +197,15 @@ public class RepositoryIntegrationTest : TestDatabase
     {
         var repository = new PostRepository(Context);
 
+        var email = $"{Guid.NewGuid()}@gmail.com";
+        var id = await repository.CreateAuthor(Guid.NewGuid().ToString(), email);
+
         // Database already has 3 observations.
         // Add 30 observations to test pagination.
         // With pageSize = 32, the second page should have 1 observation
         for (int i = 0; i < 30; i++)
         {
-            await repository.CreateObservation("example@example.com", Guid.NewGuid().ToString(), null, null, null);
+            await repository.CreateObservation(id, Guid.NewGuid().ToString(), null, null, null);
         }
 
         var p1 = await repository.GetObservations(1);
@@ -231,7 +237,7 @@ public class RepositoryIntegrationTest : TestDatabase
         var observations = await repository.GetObservationsWithTaxa();
 
         var heron = observations.Single(o => o.PostId == 1);
-        Assert.Equal("Hejrer", heron.Taxon?.Parent.VernacularName);
+        Assert.Equal("Hejrer", heron.Taxon?.Parent?.VernacularName);
     }
 
     [Fact]
@@ -242,17 +248,17 @@ public class RepositoryIntegrationTest : TestDatabase
 
         // Post observation
         var text = Guid.NewGuid().ToString();
-        var email = "petra@gmail.com";
+        var authorId = "1";
         byte[] picBytes = [1, 2, 3];
         var license = "CC BY 4.0";
-        await repository.CreateObservation(email, text, picBytes, "image/png", license);
+        await repository.CreateObservation(authorId, text, picBytes, "image/png", license);
         Context.ChangeTracker.Clear();
 
         var id = (await Context.Observations.SingleAsync(o => o.Text == text)).PostId;
 
         var observation = await repository.GetObservation(id);
 
-        Assert.Equal("Petra", observation.UserName);
-        Assert.Equal(license, observation.License);
+        Assert.Equal("Petra", observation?.UserName);
+        Assert.Equal(license, observation?.License);
     }
 }
