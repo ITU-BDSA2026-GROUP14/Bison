@@ -408,7 +408,7 @@ public class FrontPageTests : PageTest
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "About Me", Exact = true })).ToBeVisibleAsync();
 
         await Page.Locator("button[name='askForget']").ClickAsync();
-        await Page.Locator("button[name='deleteObservations']").ClickAsync();
+        await Page.Locator("button[id='forgetMeDeleteObservations']").ClickAsync();
 
         // Confirm observation is deleted
         await Expect(Page).ToHaveURLAsync(_app.BaseUrl);
@@ -446,7 +446,7 @@ public class FrontPageTests : PageTest
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "About Me", Exact = true })).ToBeVisibleAsync();
 
         await Page.Locator("button[name='askForget']").ClickAsync();
-        await Page.Locator("button[name='keepObservations']").ClickAsync();
+        await Page.Locator("button[id='forgetMekeepObservations']").ClickAsync();
 
         // Confirm observation is deleted
         await Expect(Page).ToHaveURLAsync(_app.BaseUrl);

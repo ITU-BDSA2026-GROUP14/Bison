@@ -73,3 +73,12 @@ Claude was used to plan how to test image upload with Playwright. It helped us s
   
 16-12-2026 Hannibal:
 Claude was used to explain what a repository integration test is and how to write and debug one with the project's PostRepository and TestDatabase. Claude identified a bug in PostRepository.GetObservation() which didn't load the image on an observation and caused the License to be null. Claude also identified a possibility for a false positive in RepositoryIntegrationTest.GetObservationsWithTaxa_IncludesTaxonParent().
+
+16-12-2026 Filip Jacobsen:
+Copilot was used to pin the requested NuGet package versions in the affected project files and validate the solution with restore and build. It also checked the resulting package graph and identified that System.Text.Json 8.0.4 is still reported as vulnerable by the current NuGet audit source.
+
+17-12-2026 Hannibal:
+Claude was used to review the Razor pages, layout, CSS, tests and the service and repository code on the html-cleanup branch after main was merged in, and to run the test suites and the app against a scratch database to confirm suspected bugs. It helped us see, for example, that three RepositoryIntegrationTest tests fail on main because CreateObservation now takes an author id, that the merge left the observation box headings unstyled, and that "forget me" leaves the text in the database. It also helped write and sharpen the follow-up GitHub issues for labels, test reliability and code cleanup.
+
+17-12-2026 Hannibal:
+Claude was used to compare alternatives to Visual Paradigm for drawing the UML and architecture diagrams in the project report. It helped us weigh draw.io, PlantUML, Mermaid, Lucidchart and StarUML, and understand which suit hand-placed diagrams and which suit diagrams kept as text in the repository.
