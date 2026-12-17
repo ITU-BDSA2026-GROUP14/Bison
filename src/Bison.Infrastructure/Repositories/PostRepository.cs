@@ -2,6 +2,7 @@ using Bison.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Bison.Core.DTOs;
 using Bison.Core.Models;
+using System.Net;
 
 namespace Bison.Infrastructure.Repositories;
 
@@ -216,25 +217,23 @@ public class PostRepository : IPostRepository
         );
     }
 
-    public async Task CreateObservation(string authorEmail, string text, byte[]? picture, string? pictureContentType, string? license)
+    public async Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license)
     {
-        var author = await _context.Authors.FirstOrDefaultAsync(a => a.Email == authorEmail);
-        if (author is null)
-        {
-            // TODO: Why is UserName = authorEmail? Shouldn't it only be possible to make an observation if you have an author
-            author = new Author { UserName = authorEmail, Email = authorEmail };
-            _context.Authors.Add(author);
-        }
+        var author = await _context.Authors.FindAsync(authorId)
+            ?? throw new InvalidOperationException($"No author with id {authorId}");
+        
         var observation = new Observation
         {
             Text = text,
             TimeStamp = DateTime.Now,
             Author = author
         };
+
         if (picture != null)
         {
             observation.Image = new Image { Data = picture, ContentType = pictureContentType!, License = license };
         }
+
         _context.Observations.Add(observation);
         await _context.SaveChangesAsync();
     }

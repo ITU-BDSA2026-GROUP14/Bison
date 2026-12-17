@@ -23,9 +23,13 @@ builder.Services.AddDefaultIdentity<Author>(options =>
 
 builder.Services.AddAuthentication().AddGitHub(options =>
 {
+    // set key and screct
     options.ClientId = builder.Configuration["Authentication:GitHub:ClientId"]!;
     options.ClientSecret =
     builder.Configuration["Authentication:GitHub:ClientSecret"]!;
+
+    // redirects to login if user cancled OAuth 
+    options.AccessDeniedPath = "/Identity/Account/Login";
 });
 
 // Add services to the container.

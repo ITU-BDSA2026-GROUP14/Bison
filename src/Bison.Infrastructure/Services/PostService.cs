@@ -1,5 +1,6 @@
 using Bison.Core.DTOs;
 using Bison.Infrastructure.Repositories;
+using Bison.Core.Models;
 
 namespace Bison.Infrastructure.Services;
 
@@ -25,8 +26,14 @@ public class PostService : IPostService
     public Task<TaxonDTO?> GetTaxon(string taxonId) => _repository.GetTaxon(taxonId);
     public Task<List<TaxonDTO>> GetTaxa() => _repository.GetTaxa();
     public Task<ImageDTO?> GetImage(int imageId) => _repository.GetImage(imageId);
-    public Task CreateObservation(string authorEmail, string text, byte[]? picture, string? pictureContentType, string? license) =>
-    _repository.CreateObservation(authorEmail, text, picture, pictureContentType, license);
+    public async Task CreateObservation(string authorEmail, string text, byte[]? picture, string? pictureContentType, string? license)
+    {
+        var dto = await _repository.GetAuthorByEmail(authorEmail)
+            ?? throw new InvalidOperationException("Author does not exist");
+
+        var author = new Author { Id = dto.Id };
+        await _repository.CreateObservation(dto.Id, text, picture, pictureContentType, license);
+    }
 
     public Task<bool> DeleteObservation(int observationId, string authorEmail) =>
     _repository.DeleteObservation(observationId, authorEmail);
