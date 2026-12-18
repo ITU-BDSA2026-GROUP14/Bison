@@ -15,13 +15,12 @@ namespace Bison.Infrastructure.Repositories;
 public interface IPostRepository
 {
     public const int PageSize = 32;
-    /// <summary>Gets a specific <see cref="Observation"/> from a observation ID</summary>
+    /// <summary> Gets a specific <see cref="Observation"/> from a observation ID</summary>
     /// <param name="observationId">The observations unique ID</param>
     /// <returns>The observation as a <see cref="ObservationDTO"/>s</returns>
     Task<ObservationDTO?> GetObservation(int observationId);
 
-    /// <summary> 
-    /// Gets one page of observations, ordered by newest first. </summary>
+    /// <summary>Gets one page of observations, ordered by newest first. </summary>
     /// <param name="page">The zero-based page number.</param>
     /// <returns>
     /// Up to 32 ObservationDTOs for the given page,

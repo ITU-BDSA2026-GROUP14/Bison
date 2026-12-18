@@ -426,7 +426,7 @@ public class RepositoryIntegrationTest : TestDatabase
     // Test that the first page of GetProposals contains both seeded proposals, with their ids and texts.
     [Theory]
     [InlineData(6, "Maybe a pelican?")]
-    [InlineData(7, "The pouch and size suggest a great white pelican.")]
+    [InlineData(7, "WTFFFF IS THAT HOLY SHITTTTT")]
     public async Task GetProposalsTest(int expectedPostId, string expectedText)
     {
         // Arrange
@@ -444,7 +444,7 @@ public class RepositoryIntegrationTest : TestDatabase
     // proposal 6 is on the bear (observation 2), and proposal 7 is on the pelican (observation 3).
     [Theory]
     [InlineData(2, 6, "Maybe a pelican?")]
-    [InlineData(3, 7, "The pouch and size suggest a great white pelican.")]
+    [InlineData(3, 7, "WTFFFF IS THAT HOLY SHITTTTT")]
     public async Task GetProposalsForObservationTest(int observationId, int expectedPostId, string expectedText)
     {
         // Arrange
