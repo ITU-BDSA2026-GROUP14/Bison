@@ -226,7 +226,7 @@ public class ServiceUnitTest
     public async Task ForgetAuthorKeepingObservationsTest()
     {
         await _service.ForgetAuthor("1", keepObservations: true);
-        Assert.Equal(new[] {"DeleteCommentsByAuthor(1)", "DeleteProposalsByAuthor(1)", "DetachObservationsFromAuthor(1)"}, _repository.Calls);
+        Assert.Equal(new[] {"DetachPostsFromAuthor(1)"}, _repository.Calls);
 
     }
 
@@ -302,7 +302,7 @@ public class FakePostRepository : IPostRepository
     public Task DeleteCommentsByAuthor(string userId) => Remember($"DeleteCommentsByAuthor({userId})");
     public Task DeleteProposalsByAuthor(string userId) => Remember($"DeleteProposalsByAuthor({userId})");
     public Task DeleteObservationsByAuthor(string userId) => Remember($"DeleteObservationsByAuthor({userId})");
-    public Task DetachObservationsFromAuthor(string userId) => Remember($"DetachObservationsFromAuthor({userId})");
+    public Task DetachPostsFromAuthor(string userId) => Remember($"DetachPostsFromAuthor({userId})");
 
     public Task<List<Observation>> GetObservationsWithTaxa() => throw new NotImplementedException();
     public Task<Taxon?> GetTaxonEntity(string taxonId) => throw new NotImplementedException();

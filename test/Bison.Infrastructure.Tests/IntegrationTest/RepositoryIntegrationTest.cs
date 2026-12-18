@@ -165,31 +165,33 @@ public class RepositoryIntegrationTest : TestDatabase
     }
 
     [Fact]
-    public async Task DetachObservationsFromAuthor()
+    public async Task DetachPostsFromAuthor()
     {
         var repository = new PostRepository(Context);
         Context.ChangeTracker.Clear();
 
-        var beforeDetach = await repository.GetAllObservationsByAuthor("1");
+        Assert.NotEmpty(await repository.GetAllObservationsByAuthor("1"));
+        Assert.NotEmpty(await repository.GetAllCommentsByAuthor("1"));
+        Assert.NotEmpty(await repository.GetAllProposalsByAuthor("1"));
 
-        await repository.DetachObservationsFromAuthor("1");
+        await repository.DetachPostsFromAuthor("1");
         Context.ChangeTracker.Clear();
 
-        var afterDetach = await repository.GetAllObservationsByAuthor("1");
+        // No posts are linked to the author anymore
+        Assert.Empty(await repository.GetAllObservationsByAuthor("1"));
+        Assert.Empty(await repository.GetAllCommentsByAuthor("1"));
+        Assert.Empty(await repository.GetAllProposalsByAuthor("1"));
 
-        Assert.NotEmpty(beforeDetach);
-        Assert.Empty(afterDetach);
+        // But they still exist, without an author
+        var observation = await repository.GetObservation(1);
+        Assert.NotNull(observation);
+        Assert.Null(observation.UserId);
 
-        foreach (var before in beforeDetach)
-        {
-            Assert.NotNull(before.UserId);
-        }
+        var comment = Assert.Single(await repository.GetCommentsForObservation(1), c => c.Id == 5);
+        Assert.Null(comment.UserId);
 
-        // Confirm comments still exist, but without link to author
-        foreach (var after in afterDetach)
-        {
-            Assert.Null(after.UserId);
-        }
+        var proposal = Assert.Single(await repository.GetProposalsForObservation(2), p => p.Id == 6);
+        Assert.Null(proposal.UserId);
     }
 
     [Fact]
