@@ -56,10 +56,13 @@ public interface IPostService
     /// <returns>A UserDataDTO, comprised of all comments, proposals and observations for said user</returns>
     Task<UserDataDTO> GetUserData(string userId);
 
-    /// <summary> Delets a <see cref="Author"/> </summary>
-    /// <remarks> If chosen a user can also have all there UserData deleted</remarks>
+    /// <summary>Removes the link between an <see cref="Author"/> and all their posts, before the author is deleted</summary>
+    /// <remarks>
+    /// If <paramref name="keepObservations"/> is true, the author's observations, comments and proposals
+    /// stay online and show "deleted user". Otherwise they are hidden in the app (soft delete), but stay in the database.
+    /// </remarks>
     /// <param name="userId">The <see cref="Author"/>s unique ID</param>
-    /// <param name="keepObservation">The boolean desicding weather or not the users data will be deleted</param>
+    /// <param name="keepObservations">Whether the author's posts stay online</param>
     Task ForgetAuthor(string userId, bool keepObservations);
 
     /// <inheritdoc cref="IPostRepository.DeleteObservation(int, string)"/>
