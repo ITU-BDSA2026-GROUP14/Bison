@@ -82,3 +82,6 @@ Claude was used to review the Razor pages, layout, CSS, tests and the service an
 
 17-12-2026 Hannibal:
 Claude was used to compare alternatives to Visual Paradigm for drawing the UML and architecture diagrams in the project report. It helped us weigh draw.io, PlantUML, Mermaid, Lucidchart and StarUML, and understand which suit hand-placed diagrams and which suit diagrams kept as text in the repository.
+
+18-12-2026 Hannibal:
+Claude was used to assess whether the tests in BisonUnitTest.cs are unit tests or integration tests. It helped us see that tests running a real SQLite database are integration tests, what unit tests for the Razor page models would look like, and the what the best practices would be for organizing test files in our project.
