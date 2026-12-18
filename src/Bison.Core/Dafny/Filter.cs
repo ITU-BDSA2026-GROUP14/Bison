@@ -5,9 +5,7 @@
 // Optionally, you may want to include compiler switches like
 //     /debug /nowarn:162,164,168,183,219,436,1717,1718
 
-using System;
 using System.Numerics;
-using System.Collections;
 [assembly: DafnyAssembly.DafnySourceAttribute(@"// dafny 4.11.0.0
 // Command-line arguments: translate cs Filter.dfy --allow-external-contracts
 // Filter.dfy
@@ -51,47 +49,62 @@ module {:extern ""Bison.Core.Filtering""} FilterWrapper {
 }
 ")]
 
-namespace Dafny {
-  internal class ArrayHelpers {
-    public static T[] InitNewArray1<T>(T z, BigInteger size0) {
+namespace Dafny
+{
+  internal class ArrayHelpers
+  {
+    public static T[] InitNewArray1<T>(T z, BigInteger size0)
+    {
       int s0 = (int)size0;
       T[] a = new T[s0];
-      for (int i0 = 0; i0 < s0; i0++) {
+      for (int i0 = 0; i0 < s0; i0++)
+      {
         a[i0] = z;
       }
       return a;
     }
   }
 } // end of namespace Dafny
-internal static class FuncExtensions {
-  public static Func<UResult> DowncastClone<TResult, UResult>(this Func<TResult> F, Func<TResult, UResult> ResConv) {
+internal static class FuncExtensions
+{
+  public static Func<UResult> DowncastClone<TResult, UResult>(this Func<TResult> F, Func<TResult, UResult> ResConv)
+  {
     return () => ResConv(F());
   }
-  public static Func<U, UResult> DowncastClone<T, TResult, U, UResult>(this Func<T, TResult> F, Func<U, T> ArgConv, Func<TResult, UResult> ResConv) {
+  public static Func<U, UResult> DowncastClone<T, TResult, U, UResult>(this Func<T, TResult> F, Func<U, T> ArgConv, Func<TResult, UResult> ResConv)
+  {
     return arg => ResConv(F(ArgConv(arg)));
   }
-  public static Func<U1, U2, UResult> DowncastClone<T1, T2, TResult, U1, U2, UResult>(this Func<T1, T2, TResult> F, Func<U1, T1> ArgConv1, Func<U2, T2> ArgConv2, Func<TResult, UResult> ResConv) {
+  public static Func<U1, U2, UResult> DowncastClone<T1, T2, TResult, U1, U2, UResult>(this Func<T1, T2, TResult> F, Func<U1, T1> ArgConv1, Func<U2, T2> ArgConv2, Func<TResult, UResult> ResConv)
+  {
     return (arg1, arg2) => ResConv(F(ArgConv1(arg1), ArgConv2(arg2)));
   }
 }
 // end of class FuncExtensions
-namespace Bison.Core.Models {
+namespace Bison.Core.Models
+{
 
-  public partial class __default {
+  public partial class __default
+  {
     public static Dafny.ISequence<Bison.Core.Models.Observation> FilterBy(Bison.Core.Models.Taxon root, Dafny.ISequence<Bison.Core.Models.Observation> obs)
     {
       Dafny.ISequence<Bison.Core.Models.Observation> _0___accumulator = Dafny.Sequence<Bison.Core.Models.Observation>.FromElements();
-    TAIL_CALL_START: ;
-      if ((new BigInteger((obs).Count)).Sign == 0) {
+    TAIL_CALL_START:;
+      if ((new BigInteger((obs).Count)).Sign == 0)
+      {
         return Dafny.Sequence<Bison.Core.Models.Observation>.Concat(_0___accumulator, Dafny.Sequence<Bison.Core.Models.Observation>.FromElements());
-      } else if ((((obs).Select(BigInteger.Zero)).getTaxon()).isSubTaxon(root)) {
+      }
+      else if ((((obs).Select(BigInteger.Zero)).getTaxon()).isSubTaxon(root))
+      {
         _0___accumulator = Dafny.Sequence<Bison.Core.Models.Observation>.Concat(_0___accumulator, Dafny.Sequence<Bison.Core.Models.Observation>.FromElements((obs).Select(BigInteger.Zero)));
         Bison.Core.Models.Taxon _in0 = root;
         Dafny.ISequence<Bison.Core.Models.Observation> _in1 = (obs).Drop(BigInteger.One);
         root = _in0;
         obs = _in1;
         goto TAIL_CALL_START;
-      } else {
+      }
+      else
+      {
         Bison.Core.Models.Taxon _in2 = root;
         Dafny.ISequence<Bison.Core.Models.Observation> _in3 = (obs).Drop(BigInteger.One);
         root = _in2;
@@ -103,19 +116,23 @@ namespace Bison.Core.Models {
 
 
 } // end of namespace Bison.Core.Models
-namespace Bison.Core.Filtering {
+namespace Bison.Core.Filtering
+{
 
-  public partial class __default {
+  public partial class __default
+  {
     public static Bison.Core.Models.Observation[] FilterObservations(Bison.Core.Models.Taxon root, Bison.Core.Models.Observation[] obs)
     {
       Bison.Core.Models.Observation[] result = new Bison.Core.Models.Observation[0];
       Dafny.ISequence<Bison.Core.Models.Observation> _0_filtered;
       _0_filtered = Bison.Core.Models.__default.FilterBy(root, Dafny.Helpers.SeqFromArray(obs));
-      Func<BigInteger, Bison.Core.Models.Observation> _init0 = Dafny.Helpers.Id<Func<Dafny.ISequence<Bison.Core.Models.Observation>, Func<BigInteger, Bison.Core.Models.Observation>>>((_1_filtered) => ((System.Func<BigInteger, Bison.Core.Models.Observation>)((_2_i) => {
+      Func<BigInteger, Bison.Core.Models.Observation> _init0 = Dafny.Helpers.Id<Func<Dafny.ISequence<Bison.Core.Models.Observation>, Func<BigInteger, Bison.Core.Models.Observation>>>((_1_filtered) => ((System.Func<BigInteger, Bison.Core.Models.Observation>)((_2_i) =>
+      {
         return (_1_filtered).Select(_2_i);
       })))(_0_filtered);
       Bison.Core.Models.Observation[] _nw0 = new Bison.Core.Models.Observation[Dafny.Helpers.ToIntChecked(new BigInteger((_0_filtered).Count), "array size exceeds memory limit")];
-      for (var _i0_0 = 0; _i0_0 < new BigInteger(_nw0.Length); _i0_0++) {
+      for (var _i0_0 = 0; _i0_0 < new BigInteger(_nw0.Length); _i0_0++)
+      {
         _nw0[(int)(_i0_0)] = _init0(_i0_0);
       }
       result = _nw0;
@@ -123,6 +140,7 @@ namespace Bison.Core.Filtering {
     }
   }
 } // end of namespace Bison.Core.Filtering
-namespace _module {
+namespace _module
+{
 
 } // end of namespace _module
