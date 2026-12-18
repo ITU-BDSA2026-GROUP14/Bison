@@ -35,6 +35,7 @@ public class PostService : IPostService
         await _repository.CreateObservation(dto.Id, text, picture, pictureContentType, license);
     }
 
+    // delets a single observation from there observation id
     public Task<bool> DeleteObservation(int observationId, string authorEmail) =>
     _repository.DeleteObservation(observationId, authorEmail);
 
@@ -58,6 +59,7 @@ public class PostService : IPostService
         return await _repository.CreateProposal(userId, observationId, taxonId, text?.Trim() ?? "");
     }
 
+    // retrives user data for a user
     public async Task<UserDataDTO> GetUserData(string userId)
     {
         var observations = await _repository.GetAllObservationsByAuthor(userId);
@@ -73,10 +75,14 @@ public class PostService : IPostService
         return author?.Id ?? await _repository.CreateAuthor(email, email);
     }
 
+    // retrives the spesefic sound for a taxon
     public async Task<SoundDTO?> GetTaxonSound(string scienName)
     {
         return await _soundRepository.GetTaxonSound(scienName);
     }
+
+    // deletes an author along with its comments and proposals
+    // Observation can be kept
     public async Task ForgetAuthor(string userId, bool keepObservations)
     {
         if (keepObservations)

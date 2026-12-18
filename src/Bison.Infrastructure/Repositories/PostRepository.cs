@@ -39,7 +39,7 @@ public class PostRepository : IPostRepository
             );
     }
 
-    // Retrieves all Observations from the database
+    // Retrieves a page Observations from the database
     public async Task<List<ObservationDTO>> GetObservations(int page = 1)
     {
         return await _context.Observations
@@ -101,7 +101,7 @@ public class PostRepository : IPostRepository
         .ToListAsync();
     }
 
-    // Retrieves all Comments for a specific Observation
+    // Retrieves a page of Comments for a specific Observation
     public async Task<List<CommentDTO>> GetCommentsForObservation(int observationId, int page = 1)
     {
         var comments = await _context.Comments
@@ -122,7 +122,7 @@ public class PostRepository : IPostRepository
         .ToList();
     }
 
-    // Retrieves all Comments by a specific Author
+    // Retrieves a page of Comments by a specific Author
     public async Task<List<CommentDTO>> GetCommentsByAuthor(string id, int page = 1)
     {
         var comments = await _context.Comments
@@ -143,6 +143,7 @@ public class PostRepository : IPostRepository
         .ToList();
     }
 
+    // Retrieves a page of proposals
     public async Task<List<ProposalDTO>> GetProposals(int page)
     {
         var proposals = await _context.Proposals
@@ -164,7 +165,7 @@ public class PostRepository : IPostRepository
         .ToList();
     }
 
-    // Retrieves all Proposals for a specific Observation
+    // Retrieves a page of Proposals for a specific Observation
     public async Task<List<ProposalDTO>> GetProposalsForObservation(int observationId, int page = 1)
     {
         var proposals = await _context.Proposals
@@ -187,7 +188,7 @@ public class PostRepository : IPostRepository
         .ToList();
     }
 
-    // Retrieves an Author from its id
+    // Retrieves an Author from a id
     public async Task<AuthorDTO?> GetAuthor(string id)
     {
         var author = await _context.Authors
@@ -218,10 +219,11 @@ public class PostRepository : IPostRepository
         );
     }
 
+    // Writes a observation into the databaser
     public async Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license)
     {
         var author = await _context.Authors.FindAsync(authorId)
-            ?? throw new InvalidOperationException($"No author with id {authorId}");
+            ?? throw new InvalidOperationException($"No author with id {authorId}"); // if user dosnt exist something went very wong, stop the program
         
         var observation = new Observation
         {
@@ -230,6 +232,7 @@ public class PostRepository : IPostRepository
             Author = author
         };
 
+        // create image if its filled in
         if (picture != null)
         {
             observation.Image = new Image { Data = picture, ContentType = pictureContentType!, License = license };
@@ -239,6 +242,8 @@ public class PostRepository : IPostRepository
         await _context.SaveChangesAsync();
     }
 
+
+    // retrives a image from its Id
     public async Task<ImageDTO?> GetImage(int imageId)
     {
         var image = await _context.Images.FindAsync(imageId);
@@ -325,6 +330,7 @@ public class PostRepository : IPostRepository
         return author.Id;
     }
 
+    // Gets all observations from a author
     public async Task<List<ObservationDTO>> GetAllObservationsByAuthor(string id)
     {
         return await _context.Observations
@@ -342,6 +348,7 @@ public class PostRepository : IPostRepository
         .ToListAsync();
     }
 
+    // get all coments from a author
     public async Task<List<CommentDTO>> GetAllCommentsByAuthor(string id)
     {
         return await _context.Comments
@@ -357,6 +364,7 @@ public class PostRepository : IPostRepository
         .ToListAsync();
     }
 
+    // gets all proposals made from author
     public async Task<List<ProposalDTO>> GetAllProposalsByAuthor(string id)
     {
         return await _context.Proposals
@@ -373,6 +381,7 @@ public class PostRepository : IPostRepository
         .ToListAsync();
     }
 
+    // deletes all comments made by a spesefic autohor
     public async Task DeleteCommentsByAuthor(string userId)
     {
         var comments = await _context.Comments
@@ -387,6 +396,7 @@ public class PostRepository : IPostRepository
         await _context.SaveChangesAsync();
     }
 
+    // delets all proposals made a author
     public async Task DeleteProposalsByAuthor(string userId)
     {
         var proposals = await _context.Proposals
@@ -429,6 +439,7 @@ public class PostRepository : IPostRepository
         await _context.SaveChangesAsync();
     }
 
+    // Deltes a spesefic observation
     public async Task<bool> DeleteObservation(int observationId, string authorEmail)
     {
         var observation = await _context.Observations

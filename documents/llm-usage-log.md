@@ -85,3 +85,6 @@ Claude was used to compare alternatives to Visual Paradigm for drawing the UML a
 
 18-12-2026 Hannibal:
 Claude was used to assess whether the tests in BisonUnitTest.cs are unit tests or integration tests. It helped us see that tests running a real SQLite database are integration tests, what unit tests for the Razor page models would look like, and the what the best practices would be for organizing test files in our project.
+
+18-12-2026 Hannibal:
+Claude was used to find out why the test-descriptions branch failed in CI after its changes were combined with a newer main. It showed that a renamed test file had been brought back, so two test classes shared one database, and that two expected proposal texts had been updated without updating the test seed data.
