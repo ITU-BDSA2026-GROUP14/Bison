@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Bison.Razor.Tests;
 
-// documentation on how 
+// All E2E tests share one BisonFixture (the app is started once) and run one at a time.
 [CollectionDefinition("E2E")]
 public class UICollection : ICollectionFixture<BisonFixture> { }
 
@@ -49,18 +49,20 @@ public class FrontPageTests : PageTest
         await Page.GetByRole(AriaRole.Button, new() { Name = "Log in" }).ClickAsync();
     }
 
+    // Test that the front page has "Bison" in its title and shows the register, Login and Public Observations
+    // links to a visitor who is not logged in.
     [Fact]
     public async Task FrontPage()
     {
         await Page.GotoAsync(_app.BaseUrl);
 
-        // Expect a title "to contain" a substring.
         await Expect(Page).ToHaveTitleAsync(new Regex("Bison"));
         await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "register" })).ToBeVisibleAsync();
         await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "Login" })).ToBeVisibleAsync();
         await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "Public Observations" })).ToBeVisibleAsync();
     }
 
+    // Test that the public timeline shows the author names of the seeded observations (Petra and Anton).
     [Theory]
     [InlineData("Petra")]
     [InlineData("Anton")]
@@ -70,6 +72,7 @@ public class FrontPageTests : PageTest
         await Expect(Page.Locator("#messagelist")).ToContainTextAsync(name);
     }
 
+    // Test that the public timeline shows the texts of the seeded observations (a heron, a bear and a pelican).
     [Theory]
     [InlineData("A heron")]
     [InlineData("A bear")]
@@ -80,6 +83,8 @@ public class FrontPageTests : PageTest
         await Expect(Page.Locator("#messagelist")).ToContainTextAsync(ObservationText);
     }
 
+    // Test that the "Comments & proposals" link on the heron observation opens its page,
+    // which shows the seeded comment "Great spot!".    
     [Fact]
     public async Task PublicObservationsCommentsTest()
     {
@@ -94,6 +99,8 @@ public class FrontPageTests : PageTest
         await Expect(Page.GetByText("Great spot!")).ToBeVisibleAsync();
     }
 
+    // Playwright's template test: opens playwright.dev, clicks "Get started" and expects the Installation heading.
+    // It does not test Bison and needs internet access.
     [Fact]
     public async Task GetStartedLink()
     {
@@ -106,6 +113,7 @@ public class FrontPageTests : PageTest
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Installation" })).ToBeVisibleAsync();
     }
 
+    // Test that the register link on the front page opens the Register page.
     [Fact]
     public async Task RegisterButtonTest()
     {
@@ -116,10 +124,12 @@ public class FrontPageTests : PageTest
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Register", Exact = true })).ToBeVisibleAsync();
     }
 
+    // Test that a new user can register with an email and a password, and confirm the account
+    // with the confirmation link that is shown after registering.
     [Fact]
     public async Task CanUserRegisterAccountTest()
     {
-        // creates a new test example everytime
+        // Unique email so registration never collides with an existing account.
         var email = $"test{Guid.NewGuid():N}@example.com";
         const string password = "Test123!";
 
@@ -139,6 +149,8 @@ public class FrontPageTests : PageTest
         await Expect(Page.GetByText("Thank you for confirming your email")).ToBeVisibleAsync();
     }
 
+    // Test that a registered and confirmed user can log in, and then sees the front page
+    // with a "Logout [email]" link.
     [Fact]
     public async Task CanUserLogInTest()
     {
@@ -157,13 +169,16 @@ public class FrontPageTests : PageTest
         await Expect(Page.GetByRole(AriaRole.Link, new() { Name = " Logout [" + email + "]" })).ToBeVisibleAsync();
     }
 
-    //TODO: lets wait with this one untill we find a secure way to test it 
-    [Fact]
+    // Test that a user can log in with GitHub.
+    // Skipped for now: it needs a secure way to test the real GitHub login.
+    [Fact(Skip = "Not implemented: needs a secure way to test the GitHub login")]
     public async Task CanUserLogInOAuthTest()
     {
 
     }
 
+    // Test that a logged-in user can log out through the logout confirmation page,
+    // and afterwards no longer sees the "My Observations" link.
     [Fact]
     public async Task CanUserLogOut()
     {
@@ -187,6 +202,8 @@ public class FrontPageTests : PageTest
         await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "My Observations" })).Not.ToBeVisibleAsync();
     }
 
+    // Test that a logged-in user can create a post with a text, and that it appears on the public timeline,
+    // also after reloading the page.
     [Fact]
     public async Task CanUserMakeObservation()
     {
@@ -211,6 +228,8 @@ public class FrontPageTests : PageTest
         await Expect(postedObservation).ToBeVisibleAsync();
     }
 
+    // Test that a user's own observation is shown on the About Me page,
+    // and that the page says "My observations (1)".
     [Fact]
     public async Task AboutMeShowsUserObservations()
     {
@@ -246,6 +265,8 @@ public class FrontPageTests : PageTest
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "My observations (1)", Exact = true })).ToBeVisibleAsync();
     }
 
+    // Test that a user can post an observation with a picture (jpeg, jpg or png) and the license CC BY,
+    // and that the picture is shown at its real width (77 px), also after reloading the page.
     [Theory]
     [InlineData("heron.jpeg")]
     [InlineData("heron.jpg")]
@@ -287,6 +308,8 @@ public class FrontPageTests : PageTest
         await Expect(picture).ToHaveJSPropertyAsync("naturalWidth", 77); // The width of the uploaded image
     }
 
+    // Test that a post with a picture cannot be submitted without choosing a license:
+    // the license select is marked invalid, the typed text is kept, and nothing is saved.
     [Fact]
     public async Task LicenseRequiredForImage()
     {
@@ -316,7 +339,7 @@ public class FrontPageTests : PageTest
 
         await Page.GetByRole(AriaRole.Button, new() { Name = "Post" }).ClickAsync();
 
-        // #license-select:invalid describes the CSS pseudo element that displays as an error and tells user they must select a license for the uploaded image
+        // #license-select:invalid matches the select while it is required but empty, which is what stops the form from being submitted.        
         await Expect(Page.Locator("#license-select:invalid")).ToBeVisibleAsync();
         await Expect(observationInput).ToHaveValueAsync(observationText);
 
@@ -326,6 +349,8 @@ public class FrontPageTests : PageTest
         await Expect(Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = observationText })).ToHaveCountAsync(0);
     }
 
+    // Test that a user can delete their own observation on the My Observations page (after accepting
+    // the confirm dialog), and that it stays gone after reloading the page.
     [Fact]
     public async Task DeletedObservationDisappears()
     {
@@ -378,6 +403,8 @@ public class FrontPageTests : PageTest
         await Expect(postedObservation).ToHaveCountAsync(0);
     }
 
+    // Test that "Forget me" with "Delete them too" removes the user's observations:
+    // the user ends up on the front page, where the observation is no longer shown.
     [Fact]
     public async Task DeleteObservationsOnForgetMe()
     {
@@ -416,6 +443,8 @@ public class FrontPageTests : PageTest
         await Expect(postedObservation).ToHaveCountAsync(0);
     }
 
+    // Test that "Forget me" with "Keep my observations online" keeps the observation on the timeline,
+    // but shows it as written by a "deleted user".
     [Fact]
     public async Task KeepObservationsOnForgetMe()
     {
@@ -448,12 +477,13 @@ public class FrontPageTests : PageTest
         await Page.Locator("button[name='askForget']").ClickAsync();
         await Page.Locator("button[id='forgetMekeepObservations']").ClickAsync();
 
-        // Confirm observation is deleted
+        // Confirm observation is deleted, but still shown on the timeline as written by a "deleted user"
         await Expect(Page).ToHaveURLAsync(_app.BaseUrl);
         await Expect(postedObservation).ToBeVisibleAsync();
         await Expect(postedObservation.GetByText("deleted user")).ToBeVisibleAsync();
     }
 
+    // Test that a logged-in user does not see a Delete button on another user's observation (Petra's heron).
     [Fact]
     public async Task NoDeleteButtonOnOtherUsersPosts()
     {
@@ -474,6 +504,8 @@ public class FrontPageTests : PageTest
         await Expect(deleteButton).ToHaveCountAsync(0);
     }
 
+    // Test that a logged-in user can write a comment on an observation (the heron),
+    // and that it is shown, also after reloading the page.
     [Fact]
     public async Task CanUserMakeComment()
     {
@@ -502,6 +534,8 @@ public class FrontPageTests : PageTest
         await Expect(postedComment).ToBeVisibleAsync();
     }
 
+    // Test that submitting an empty comment shows the error "Write a comment before posting."
+    // and does not add a comment, also after reloading the page.
     [Fact]
     public async Task UserCantPostCommentWithoutText()
     {
@@ -529,6 +563,8 @@ public class FrontPageTests : PageTest
         await Expect(items).ToHaveCountAsync(countBefore);
     }
 
+    // Test that a logged-in user can propose a species (Pelikaner) with a text for an observation,
+    // and that the proposal is shown, also after reloading the page.
     [Fact]
     public async Task CanUserMakeProposal()
     {
@@ -559,6 +595,8 @@ public class FrontPageTests : PageTest
         await Expect(postedProposal).ToBeVisibleAsync();
     }
 
+    // Test that a proposal without a chosen species shows the error "You must select a species."
+    // and is not saved, also after reloading the page.
     [Fact]
     public async Task UserCantMakeProposalWithoutSelectingSpecies()
     {
@@ -582,7 +620,7 @@ public class FrontPageTests : PageTest
         await proposalInput.FillAsync(proposalText);
         await proposalInput.PressAsync("Enter");
 
-        // How do I check that the proposal is not there?
+        // Confirm the proposal was not saved.
         var postedProposal = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = proposalText });
         await Expect(Page.GetByText("You must select a species.")).ToBeVisibleAsync();
         await Expect(postedProposal).ToHaveCountAsync(0);
@@ -591,6 +629,7 @@ public class FrontPageTests : PageTest
         await Expect(postedProposal).ToHaveCountAsync(0);
     }
 
+    // Test that a visitor who is not logged in does not see the "Create post" button on the public timeline.
     [Fact]
     public async Task AnonymousUserCantMakeObservation()
     {
@@ -599,6 +638,8 @@ public class FrontPageTests : PageTest
         await Expect(Page.GetByText("Create post", new() { Exact = true })).ToHaveCountAsync(0);
     }
 
+    // Test that a visitor who is not logged in does not get the comment and proposal boxes
+    // (#post-comment-box and #post-proposal-box) on an observation page.
     [Fact]
     public async Task AnonymousUserCantMakeCommentOrProposal()
     {
@@ -615,6 +656,8 @@ public class FrontPageTests : PageTest
         await Expect(Page.Locator("#post-proposal-box")).ToHaveCountAsync(0);
     }
 
+    // Test that observation 1 shows an audio player next to a proposal for a species with a scientific name.
+    // The test does not play the sound.
     [Fact]
     public async Task AudioPlayerAppearsForSpeciesWithAudio()
     {
@@ -625,7 +668,8 @@ public class FrontPageTests : PageTest
         await Expect(audioPlayer).ToBeVisibleAsync();
     }
 
-
+    // Test that observation 2 shows its proposal (Pelikaner) but no audio player,
+    // because that species has no scientific name.
     [Fact]
     public async Task AudioPlayerDoesNotAppearForSpeciesWithoutAudio()
     {
@@ -637,6 +681,7 @@ public class FrontPageTests : PageTest
         await Expect(audioPlayer).Not.ToBeVisibleAsync();
     }
 
+    // Test that filtering the public timeline on the taxon Pelikaner shows only the pelican observation.
     [Fact]
     public async Task FilterBySpecies()
     {

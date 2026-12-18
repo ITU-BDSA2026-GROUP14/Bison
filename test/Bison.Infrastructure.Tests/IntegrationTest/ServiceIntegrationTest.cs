@@ -5,12 +5,16 @@ using Xunit;
 
 namespace Bison.Infrastructure.Tests;
 
+// Integration tests for PostService, using a real PostRepository on the test database (see TestDatabase).
 public class ServiceIntegrationTest : TestDatabase
 {
+    // Creates the service with a real PostRepository. Unless a test passes its own sound repository,
+    // it gets a FakeSoundRepository instead of the real one.
     private PostService CreateService(ISoundRepository? sounds = null) => new PostService(
         new PostRepository(Context), sounds ?? new FakeSoundRepository());
 
 
+    // Test that GetObservation returns the text and the author's user name of a seeded observation.
     [Theory]
     [InlineData(1, "A heron", "Petra")]
     [InlineData(2, "A bear", "Anton")]
@@ -25,6 +29,7 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Equal(expectedUserName, observation.UserName);
     }
 
+    // Test that GetObservation returns null for an id that does not exist.
     [Fact]
     public async Task GetObservationNotFoundTest()
     {
@@ -32,6 +37,7 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Null(await service.GetObservation(999));
     }
 
+    // Test that the first page of GetObservations contains the 3 seeded observations.
     [Fact]
     public async Task GetObservationsTest()
     {
@@ -42,6 +48,8 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Equal(3, observations.Count);
     }
 
+    // Test that GetObservationsByAuthor only returns that author's observations:
+    // Anton (author 2) has 2 observations, the bear and the pelican.
     [Fact]
     public async Task GetObservsationsByAuthorTest()
     {
@@ -53,6 +61,8 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.All(observations, o => Assert.Equal("Anton", o.UserName));
     }
 
+    // Test that a known user (found by email) can create an observation without a picture:
+    // Petra's new observation is listed under her, and has no image.
     [Fact]
     public async Task CreateObservationTest()
     {
@@ -64,7 +74,9 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Null(created.ImageId);
     }
 
-   [Fact]
+    // Test that an email with no author cannot create an observation:
+    // the service throws InvalidOperationException, and nothing is saved.
+    [Fact]
     public async Task CreateObservationByUnknownUserTest()
     {
         var service = CreateService();
@@ -76,6 +88,8 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.DoesNotContain(observations, o => o.Text == "My first bird");
     }
 
+    // Test that an observation with a picture is saved with its license,
+    // and that the picture can be read back with the same bytes and content type.
     [Fact]
     public async Task CreateObservationWithPictureTest()
     {
@@ -93,6 +107,7 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Equal("image/png", image.ContentType);
     }
 
+    // Test that GetImage returns null for an id that does not exist.
     [Fact]
     public async Task GetImageNotFoundTest()
     {
@@ -100,6 +115,8 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Null(await service.GetImage(999));
     }
 
+    // Test that the author can delete their own observation:
+    // Anton deletes his pelican (observation 3), and it is gone afterwards.
     [Fact]
     public async Task DeleteObservationTest()
     {
@@ -110,6 +127,7 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Null(await service.GetObservation(3));
     }
 
+    // Test that GetCommentsForObservation returns both comments on the heron (observation 1).
     [Fact]
     public async Task GetCommentsForObservationTest()
     {
@@ -119,6 +137,8 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Contains(comments, c => c.Text == "Great spot!");
     }
 
+    // Test that a comment is saved on the right observation, credited to the right author,
+    // and with spaces trimmed from the start and end of its text.
     [Fact]
     public async Task CreateCommentTest()
     {
@@ -129,6 +149,8 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Equal("2", created.UserId);
     }
 
+    // Test that commenting with an email that has no author creates a new author with that email.
+    // (Unlike CreateObservation, which throws for an unknown email.)
     [Fact]
     public async Task CreateCommentByNewUserTest()
     {
@@ -140,6 +162,7 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Equal("new@example.com", author.Email);
     }
 
+    // Test that a comment that is empty or only spaces is rejected with an ArgumentException.
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -150,6 +173,7 @@ public class ServiceIntegrationTest : TestDatabase
         await Assert.ThrowsAsync<ArgumentException>(() => service.CreateComment("anton@gmail.com", 1, text));
     }
 
+    // Test that the first page of GetProposals contains the 2 seeded proposals.
     [Fact]
     public async Task GetProposalsTest()
     {
@@ -157,18 +181,22 @@ public class ServiceIntegrationTest : TestDatabase
         var proposals = await service.GetProposals(1);
         Assert.Equal(2, proposals.Count);
     }
-    
+
+    // Test that GetProposalsForObservation returns the bear's (observation 2) only proposal,
+    // with its text and its taxon id.
     [Fact]
     public async Task GetProposalsForObservationTest()
     {
         var service = CreateService();
         var proposals = await service.GetProposalsForObservation(2, 1);
-    
+
         var proposal = Assert.Single(proposals);
         Assert.Equal("Maybe a pelican?", proposal.Text);
         Assert.Equal("test-pelikaner", proposal.TaxonId);
     }
 
+    // Test that a proposal is saved on the right observation with its taxon,
+    // and with spaces trimmed from the start and end of its text.
     [Fact]
     public async Task CreateProposalTest()
     {
@@ -180,15 +208,17 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Equal("Long Legs", created.Text);
     }
 
+    // Test that a proposal can be made without a text (null), and is then saved with an empty text.
     [Fact]
     public async Task CreateProposalWithoutTextTest()
     {
         var service = CreateService();
         var id = await service.CreateProposal("anton@gmail.com", 1, "test-fiskehejre", null);
         var created = Assert.Single(await service.GetProposalsForObservation(1, 1), p => p.Id == id);
-        Assert.Equal("", created.Text); //The explanation is optonal, so it can be empty
+        Assert.Equal("", created.Text); // The explanation is optional, so it can be empty
     }
 
+    // Test that a proposal whose taxon id is empty or only spaces is rejected with an ArgumentException.
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
@@ -198,6 +228,7 @@ public class ServiceIntegrationTest : TestDatabase
         await Assert.ThrowsAsync<ArgumentException>(() => service.CreateProposal("anton@gmail.com", 1, taxonId, "Hmm"));
     }
 
+    // Test that GetAuthor returns the user name and email of a seeded author (Petra, author 1).
     [Fact]
     public async Task GetAuthorTest()
     {
@@ -208,6 +239,7 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Equal("petra@gmail.com", author.Email);
     }
 
+    // Test that GetAuthor returns null for an id that does not exist.
     [Fact]
     public async Task GetAuthorNotFoundTest()
     {
@@ -215,6 +247,8 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Null(await service.GetAuthor("999"));
     }
 
+    // Test that GetTaxon finds a taxon by its id and returns its name and its parent's id:
+    // Fiskehejre's parent is Hejrer (test-hejrer).
     [Fact]
     public async Task GetTaxonTest()
     {
@@ -225,15 +259,19 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Equal("test-hejrer", taxon.ParentTaxonId);
     }
 
+    // Test that GetTaxa returns all 3 seeded taxa in alphabetical order.
+    // Assert.Equal compares the sequences item by item, so the order matters.
     [Fact]
     public async Task GetTaxaTest()
     {
         var service = CreateService();
         var taxa = await service.GetTaxa();
         Assert.Equal(new[] { "Fiskehejre", "Hejrer", "Pelikaner" }, taxa.Select(t => t.TaxonName));
-        
+
     }
 
+    // Test that GetUserData collects everything an author has posted:
+    // Petra (author 1) has 1 observation (the heron), 1 comment (5) and 1 proposal ("Maybe a pelican?").
     [Fact]
     public async Task GetUserDataTest()
     {
@@ -244,6 +282,8 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Equal("Maybe a pelican?", Assert.Single(data.Proposals).Text);
     }
 
+    // Test that ForgetAuthor with keepObservations: true keeps the author's observations without an author,
+    // and removes their comments and proposals: the heron still exists, but no data is linked to Petra anymore.
     [Fact]
     public async Task ForgetAuthorKeepingObservationsTest()
     {
@@ -258,6 +298,8 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Empty(data.Proposals);
     }
 
+    // Test that ForgetAuthor with keepObservations: false deletes the author's observations,
+    // comments and proposals: Petra's heron is gone, and she has no comments or proposals left.
     [Fact]
     public async Task ForgetAuthorDeletingObservationsTest()
     {
@@ -269,6 +311,8 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Empty(data.Proposals);
     }
 
+    // Test that a user cannot delete someone else's observation:
+    // Anton tries to delete Petra's heron, the service returns false, and the heron is still there.
     [Fact]
     public async Task DeleteObservationByWrongUserTest()
     {
@@ -278,6 +322,8 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.NotNull(await service.GetObservation(1));
     }
 
+    // Test that GetCommentsByAuthor returns each author's only comment:
+    // Petra (author 1) wrote comment 5, and Anton (author 2) wrote comment 4.
     [Theory]
     [InlineData("1", 5)]
     [InlineData("2", 4)]
@@ -291,6 +337,8 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Equal(authorId, comment.UserId);
     }
 
+    // Test that commenting on an observation that does not exist throws an ArgumentException
+    // that names the observationId parameter.
     [Fact]
     public async Task CreateCommentOnNonexistingObservationTest()
     {
@@ -300,6 +348,8 @@ public class ServiceIntegrationTest : TestDatabase
         Assert.Equal("observationId", ex.ParamName);
     }
 
+    // Test that a proposal with an unknown taxon or on an unknown observation throws an ArgumentException
+    // that names the parameter that is wrong (taxonId or observationId).
     [Theory]
     [InlineData(1, "test-unknown", "taxonId")]
     [InlineData(999, "test-pelikaner", "observationId")]
