@@ -38,6 +38,7 @@ public class ObModel : PageModel
         if (User.Identity?.IsAuthenticated != true) return Challenge();
         if (!await LoadObservation(id)) return NotFound();
 
+        // Throw error if nothing written
         if (string.IsNullOrWhiteSpace(CommentText))
         {
             ModelState.AddModelError(nameof(CommentText), "Write a comment before posting.");
