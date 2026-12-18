@@ -204,37 +204,34 @@ public class RepositoryIntegrationTest : TestDatabase
     // Test that DetachObservationsFromAuthor removes the link between an author and their observations:
     // Petra (author 1) has observations before, and none are listed under her afterwards.
     [Fact]
-    public async Task DetachObservationsFromAuthor()
+    public async Task DetachPostsFromAuthor()
     {
         // Arrange
         var repository = new PostRepository(Context);
         Context.ChangeTracker.Clear();
 
-        var beforeDetach = await repository.GetAllObservationsByAuthor("1");
+        Assert.NotEmpty(await repository.GetAllObservationsByAuthor("1"));
+        Assert.NotEmpty(await repository.GetAllCommentsByAuthor("1"));
+        Assert.NotEmpty(await repository.GetAllProposalsByAuthor("1"));
 
-        // Act
-        await repository.DetachObservationsFromAuthor("1");
+        await repository.DetachPostsFromAuthor("1");
         Context.ChangeTracker.Clear();
 
-        var afterDetach = await repository.GetAllObservationsByAuthor("1");
+        // No posts are linked to the author anymore
+        Assert.Empty(await repository.GetAllObservationsByAuthor("1"));
+        Assert.Empty(await repository.GetAllCommentsByAuthor("1"));
+        Assert.Empty(await repository.GetAllProposalsByAuthor("1"));
 
-        // Assert
-        Assert.NotEmpty(beforeDetach);
-        Assert.Empty(afterDetach);
+        // But they still exist, without an author
+        var observation = await repository.GetObservation(1);
+        Assert.NotNull(observation);
+        Assert.Null(observation.UserId);
 
-        // Before the detach, every observation is linked to an author.
-        foreach (var before in beforeDetach)
-        {
-            Assert.NotNull(before.UserId);
-        }
+        var comment = Assert.Single(await repository.GetCommentsForObservation(1), c => c.Id == 5);
+        Assert.Null(comment.UserId);
 
-        // Note: afterDetach is empty (checked above), so this loop never runs.
-        // TODO: To check that the observations still exist without an author, look them up again
-        // by the ids in beforeDetach and assert that each one exists with UserId == null.
-        foreach (var after in afterDetach)
-        {
-            Assert.Null(after.UserId);
-        }
+        var proposal = Assert.Single(await repository.GetProposalsForObservation(2), p => p.Id == 6);
+        Assert.Null(proposal.UserId);
     }
 
     // Test that GetObservations splits the observations into pages.

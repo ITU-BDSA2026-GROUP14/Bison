@@ -85,12 +85,17 @@ public class PostService : IPostService
     // Observation can be kept
     public async Task ForgetAuthor(string userId, bool keepObservations)
     {
-        await _repository.DeleteCommentsByAuthor(userId); 
-        await _repository.DeleteProposalsByAuthor(userId);
-
         if (keepObservations)
-            await _repository.DetachObservationsFromAuthor(userId); // Keeps observations on site but anonmoys
+        {
+            // Keep all posts online, shown as "deleted user"
+            await _repository.DetachPostsFromAuthor(userId);
+        }
         else
-            await _repository.DeleteObservationsByAuthor(userId); // Deltes observations as well
+        {
+            // Hide all posts in the app. The rows stay in the database (soft delete)
+            await _repository.DeleteCommentsByAuthor(userId);
+            await _repository.DeleteProposalsByAuthor(userId);
+            await _repository.DeleteObservationsByAuthor(userId);
+        }
     }
 }

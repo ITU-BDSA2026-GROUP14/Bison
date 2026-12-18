@@ -2,6 +2,7 @@ using Bison.Core.DTOs;
 using Bison.Infrastructure.Services;
 using Bison.Infrastructure.Repositories;
 using Xunit;
+using Microsoft.EntityFrameworkCore;
 
 namespace Bison.Infrastructure.Tests;
 
@@ -289,9 +290,20 @@ public class ServiceIntegrationTest : TestDatabase
     {
         var service = CreateService();
         await service.ForgetAuthor("1", keepObservations: true);
+        Context.ChangeTracker.Clear();
+
+        // Petra's observation, comment and proposal are still shown, as "deleted user"
         var heron = await service.GetObservation(1);
         Assert.NotNull(heron);
         Assert.Null(heron.UserId);
+
+        var comment = Assert.Single(await service.GetCommentsForObservation(1, 1), c => c.Id == 5);
+        Assert.Null(comment.UserId);
+
+        var proposal = Assert.Single(await service.GetProposalsForObservation(2, 1), p => p.Id == 6);
+        Assert.Null(proposal.UserId);
+
+        // Nothing is linked to Petra anymore
         var data = await service.GetUserData("1");
         Assert.Empty(data.Observations);
         Assert.Empty(data.Comments);
@@ -305,10 +317,20 @@ public class ServiceIntegrationTest : TestDatabase
     {
         var service = CreateService();
         await service.ForgetAuthor("1", keepObservations: false);
+        Context.ChangeTracker.Clear();
+
+        // Petra's observation, comment and proposal are no longer shown
         Assert.Null(await service.GetObservation(1));
-        var data = await service.GetUserData("1");
-        Assert.Empty(data.Comments);
-        Assert.Empty(data.Proposals);
+        Assert.DoesNotContain(await service.GetCommentsForObservation(1, 1), c => c.Id == 5);
+        Assert.DoesNotContain(await service.GetProposalsForObservation(2, 1), p => p.Id == 6);
+
+        // But they are still in the database, marked as deleted and without a link to Petra
+        var hiddenPosts = await Context.Posts.IgnoreQueryFilters()
+            .Where(p => p.PostId == 1 || p.PostId == 5 || p.PostId == 6)
+            .ToListAsync();
+        Assert.Equal(3, hiddenPosts.Count);
+        Assert.All(hiddenPosts, p => Assert.True(p.IsDeleted));
+        Assert.All(hiddenPosts, p => Assert.Null(p.AuthorId));
     }
 
     // Test that a user cannot delete someone else's observation:

@@ -99,14 +99,14 @@
     }
     else
     {
-        <p>Do you want to keep your observations online? They will show "deleted user" instead of your name.
-            Your comments and proposals will be deleted either way.</p>
+        <p>Do you want to keep your observations, comments and proposals online?
+            They will show "deleted user" instead of your name. If not, they will be removed from Bison.</p>
             <form method="post" asp-page-handler="Forget">
-                <button id="forgetMekeepObservations" type="submit" name="keepObservations" value="true">Keep my observations online</button>
-                <button id="forgetMeDeleteObservations" type="submit" name="keepObservations" value="false"
-                        style="background-color: #d32f2f; color: white;">Delete them too
-                </button>
-            </form>
-            <a href="/AboutMe">Cancel</a>
-        }
+            <button id="forgetMekeepObservations" type="submit" name="keepObservations" value="true">Keep them online</button>
+            <button id="forgetMeDeleteObservations" type="submit" name="keepObservations" value="false"
+                    style="background-color: #d32f2f; color: white;">Delete them too
+            </button>
+        </form>
+        <a href="/AboutMe">Cancel</a>
+    }
     </div>
