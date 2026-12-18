@@ -4,7 +4,7 @@ using Bison.Core.Filtering;
 using Bison.Core.Models;
 using Bison.Infrastructure.Data;
 
-public class FilterTest
+public class FilterUnitTest
 {
     [Fact]
     public void FilterObservationsReturnsTaxonAndSubtaxa()
