@@ -9,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 var dbPath = Environment.GetEnvironmentVariable("BISONDBPATH") ?? Path.Combine(Path.GetTempPath(), "bison.db");
 
+// Configs for Identity users 
 builder.Services.AddDefaultIdentity<Author>(options =>
 {
     options.SignIn.RequireConfirmedAccount = true;
@@ -28,7 +29,7 @@ builder.Services.AddAuthentication().AddGitHub(options =>
     options.ClientSecret =
     builder.Configuration["Authentication:GitHub:ClientSecret"]!;
 
-    // redirects to login if user cancled OAuth 
+    // redirects to login if user cancled during OAuth authentication
     options.AccessDeniedPath = "/Identity/Account/Login";
 });
 
@@ -49,7 +50,7 @@ using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider.GetRequiredService<BisonDBContext>();
     context.Database.EnsureCreated();
-    DbInitializer.SeedDatabase(context);
+    DbInitializer.SeedDatabase(context); //seed the database 
 }
 
 // Configure the HTTP request pipeline.
