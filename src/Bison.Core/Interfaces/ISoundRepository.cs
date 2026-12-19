@@ -1,8 +1,8 @@
 using Bison.Core.DTOs;
 
-namespace Bison.Infrastructure.Repositories;
+namespace Bison.Core.Interfaces;
 /// <summary>
-/// Repository for reading bird sounds from the Xenos wepsite.
+/// Service for frontend to interacte with Xenos wepsite.
 /// </summary>
 /// <remarks>
 /// The Reads sound data through the wepsites API

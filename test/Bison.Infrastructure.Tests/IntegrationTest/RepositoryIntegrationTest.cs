@@ -2,11 +2,12 @@ using Bison.Core.DTOs;
 using Bison.Core.Models;
 using Bison.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.VisualBasic;
+using Xunit;
 
 namespace Bison.Infrastructure.Tests;
 
-// Integration tests for PostRepository against a real database (see TestDatabase).
+// Integration tests for the repositories (PostRepository, AuthorRepository, TaxonRepository)
+// against a real database (see TestDatabase).
 public class RepositoryIntegrationTest : TestDatabase
 {
     // Test that a new author can be created and read back with the same user name and email.
@@ -14,37 +15,74 @@ public class RepositoryIntegrationTest : TestDatabase
     public async Task CreateAuthor()
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var authors = new AuthorRepository(Context);
 
         var name = Guid.NewGuid().ToString();
         var email = $"{Guid.NewGuid()}@example.com";
 
         // Act
-        var id = await repository.CreateAuthor(name, email);
+        var id = await authors.CreateAuthor(name, email);
         Context.ChangeTracker.Clear();
-        var author = await repository.GetAuthor(id);
+        var author = await authors.GetAuthor(id);
 
         // Assert
         Assert.NotNull(author);
-        Assert.Equal(author.UserName, name);
-        Assert.Equal(author.Email, email);
+        Assert.Equal(name, author.UserName);
+        Assert.Equal(email, author.Email);
+    }
+
+    // Test that GetAuthor returns the right user name for each seeded author.
+    [Theory]
+    [InlineData("1", "Petra")]
+    [InlineData("2", "Anton")]
+    public async Task GetAuthorTest(string authorId, string expectedName)
+    {
+        // Arrange
+        var authors = new AuthorRepository(Context);
+
+        // Act
+        var actual = await authors.GetAuthor(authorId);
+
+        // Assert
+        Assert.NotNull(actual);
+        Assert.Equal(expectedName, actual.UserName);
+    }
+
+    // Test that GetTaxon finds a taxon by its Darwin Core taxon id and returns its Danish vernacular name.
+    [Theory]
+    [InlineData("test-hejrer", "Hejrer")]
+    [InlineData("test-fiskehejre", "Fiskehejre")]
+    [InlineData("test-pelikaner", "Pelikaner")]
+    public async Task GetTaxonTest(string dwcTaxonId, string expectedVernacularName)
+    {
+        // Arrange
+        var taxa = new TaxonRepository(Context);
+
+        // Act
+        var actual = await taxa.GetTaxon(dwcTaxonId);
+
+        // Assert
+        Assert.NotNull(actual);
+        Assert.Equal(dwcTaxonId, actual.TaxonId);
+        Assert.Equal(expectedVernacularName, actual.TaxonName);
     }
 
     // Test that a new observation with a picture is saved with its text, author, picture data and license.
     [Fact]
     public async Task CreateObservation()
     {
-        var repository = new PostRepository(Context);
+        var authors = new AuthorRepository(Context);
+        var posts = new PostRepository(Context);
 
         // Create author
         var email = $"{Guid.NewGuid()}@bison.com";
-        var id = await repository.CreateAuthor(Guid.NewGuid().ToString(), email);
+        var id = await authors.CreateAuthor(Guid.NewGuid().ToString(), email);
 
         // Post observation
         var text = Guid.NewGuid().ToString();
         byte[] picBytes = [1, 2, 3];
         var license = "CC BY 4.0";
-        await repository.CreateObservation(id, text, picBytes, "image/png", license);
+        await posts.CreateObservation(id, text, picBytes, "image/png", license);
         Context.ChangeTracker.Clear();
 
         // Retrieve observation
@@ -54,10 +92,10 @@ public class RepositoryIntegrationTest : TestDatabase
             .SingleAsync(o => o.Text == text);
 
         // Assert
-        Assert.Equal(observation.Text, text);
-        Assert.Equal(observation.Author?.Email, email);
-        Assert.Equal(observation.Image?.Data, picBytes);
-        Assert.Equal(observation.Image?.License, license);
+        Assert.Equal(text, observation.Text);
+        Assert.Equal(email, observation.Author?.Email);
+        Assert.Equal(picBytes, observation.Image?.Data);
+        Assert.Equal(license, observation.Image?.License);
     }
 
     // Test that the author of an observation can delete it:
@@ -66,14 +104,13 @@ public class RepositoryIntegrationTest : TestDatabase
     public async Task DeleteObservation_RightUserReturnsTrue()
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
         Context.ChangeTracker.Clear();
-        var beforeDelete = await repository.GetObservation(1);
+        var beforeDelete = await posts.GetObservation(1);
 
         // Act
-        var isDeleted = await repository.DeleteObservation(1, "petra@gmail.com");
-
-        var afterDelete = await repository.GetObservation(1);
+        var isDeleted = await posts.DeleteObservation(1, "petra@gmail.com");
+        var afterDelete = await posts.GetObservation(1);
 
         // Assert
         Assert.True(isDeleted);
@@ -84,18 +121,17 @@ public class RepositoryIntegrationTest : TestDatabase
     // Test that someone who is not the author cannot delete an observation:
     // with an unknown email the method returns false (it does not throw), and the heron is still there.
     [Fact]
-    public async Task DeleteObservation_IncorrectEmailThrowsError()
+    public async Task DeleteObservation_WrongEmailReturnsFalse()
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
         Context.ChangeTracker.Clear();
-        var beforeDelete = await repository.GetObservation(1);
+        var beforeDelete = await posts.GetObservation(1);
 
         // Act
-        var isDeleted = await repository.DeleteObservation(1, "incorrect@email.com");
+        var isDeleted = await posts.DeleteObservation(1, "incorrect@email.com");
         Context.ChangeTracker.Clear();
-
-        var afterDelete = await repository.GetObservation(1);
+        var afterDelete = await posts.GetObservation(1);
 
         // Assert
         Assert.False(isDeleted);
@@ -109,18 +145,18 @@ public class RepositoryIntegrationTest : TestDatabase
     public async Task DeleteObservation_DeletesComments()
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
         Context.ChangeTracker.Clear();
 
-        var observationBeforeDelete = await repository.GetObservation(1);
-        var commentsBeforeDelete = await repository.GetCommentsForObservation(1);
+        var observationBeforeDelete = await posts.GetObservation(1);
+        var commentsBeforeDelete = await posts.GetCommentsForObservation(1, 1);
 
         // Act
-        var isDeleted = await repository.DeleteObservation(1, "petra@gmail.com");
+        var isDeleted = await posts.DeleteObservation(1, "petra@gmail.com");
         Context.ChangeTracker.Clear();
 
-        var observationAfterDelete = await repository.GetObservation(1);
-        var commentsAfterDelete = await repository.GetCommentsForObservation(1);
+        var observationAfterDelete = await posts.GetObservation(1);
+        var commentsAfterDelete = await posts.GetCommentsForObservation(1, 1);
 
         // Assert
         Assert.True(isDeleted);
@@ -136,18 +172,18 @@ public class RepositoryIntegrationTest : TestDatabase
     public async Task DeleteObservation_DeletesProposals()
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
         Context.ChangeTracker.Clear();
 
-        var observationBeforeDelete = await repository.GetObservation(2);
-        var proposalsBeforeDelete = await repository.GetProposalsForObservation(2);
+        var observationBeforeDelete = await posts.GetObservation(2);
+        var proposalsBeforeDelete = await posts.GetProposalsForObservation(2, 1);
 
         // Act
-        var isDeleted = await repository.DeleteObservation(2, "anton@gmail.com");
+        var isDeleted = await posts.DeleteObservation(2, "anton@gmail.com");
         Context.ChangeTracker.Clear();
 
-        var observationAfterDelete = await repository.GetObservation(2);
-        var proposalsAfterDelete = await repository.GetProposalsForObservation(2);
+        var observationAfterDelete = await posts.GetObservation(2);
+        var proposalsAfterDelete = await posts.GetProposalsForObservation(2, 1);
 
         // Assert
         Assert.True(isDeleted);
@@ -157,108 +193,32 @@ public class RepositoryIntegrationTest : TestDatabase
         Assert.Empty(proposalsAfterDelete);
     }
 
-    // Test that DeleteCommentsByAuthor removes all of an author's comments:
-    // Petra (author 1) has comments before, and none afterwards.
-    [Fact]
-    public async Task DeleteCommentsByAuthor()
-    {
-        // Arrange
-        var repository = new PostRepository(Context);
-        Context.ChangeTracker.Clear();
-
-        var beforeDelete = await repository.GetAllCommentsByAuthor("1");
-
-        // Act
-        await repository.DeleteCommentsByAuthor("1");
-        Context.ChangeTracker.Clear();
-
-        var afterDelete = await repository.GetAllCommentsByAuthor("1");
-
-        // Assert
-        Assert.NotEmpty(beforeDelete);
-        Assert.Empty(afterDelete);
-    }
-
-    // Test that DeleteProposalsByAuthor removes all of an author's proposals:
-    // Petra (author 1) has proposals before, and none afterwards.
-    [Fact]
-    public async Task DeletePropsalsByAuthor()
-    {
-        // Arrange
-        var repository = new PostRepository(Context);
-        Context.ChangeTracker.Clear();
-
-        var beforeDelete = await repository.GetAllProposalsByAuthor("1");
-
-        // Act
-        await repository.DeleteProposalsByAuthor("1");
-        Context.ChangeTracker.Clear();
-
-        var afterDelete = await repository.GetAllProposalsByAuthor("1");
-
-        // Assert
-        Assert.NotEmpty(beforeDelete);
-        Assert.Empty(afterDelete);
-    }
-
-    // Test that DetachObservationsFromAuthor removes the link between an author and their observations:
-    // Petra (author 1) has observations before, and none are listed under her afterwards.
-    [Fact]
-    public async Task DetachPostsFromAuthor()
-    {
-        // Arrange
-        var repository = new PostRepository(Context);
-        Context.ChangeTracker.Clear();
-
-        Assert.NotEmpty(await repository.GetAllObservationsByAuthor("1"));
-        Assert.NotEmpty(await repository.GetAllCommentsByAuthor("1"));
-        Assert.NotEmpty(await repository.GetAllProposalsByAuthor("1"));
-
-        await repository.DetachPostsFromAuthor("1");
-        Context.ChangeTracker.Clear();
-
-        // No posts are linked to the author anymore
-        Assert.Empty(await repository.GetAllObservationsByAuthor("1"));
-        Assert.Empty(await repository.GetAllCommentsByAuthor("1"));
-        Assert.Empty(await repository.GetAllProposalsByAuthor("1"));
-
-        // But they still exist, without an author
-        var observation = await repository.GetObservation(1);
-        Assert.NotNull(observation);
-        Assert.Null(observation.UserId);
-
-        var comment = Assert.Single(await repository.GetCommentsForObservation(1), c => c.Id == 5);
-        Assert.Null(comment.UserId);
-
-        var proposal = Assert.Single(await repository.GetProposalsForObservation(2), p => p.Id == 6);
-        Assert.Null(proposal.UserId);
-    }
-
     // Test that GetObservations splits the observations into pages.
     [Fact]
     public async Task GetObservations_Pagination()
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var authors = new AuthorRepository(Context);
+        var posts = new PostRepository(Context);
 
         var email = $"{Guid.NewGuid()}@gmail.com";
-        var id = await repository.CreateAuthor(Guid.NewGuid().ToString(), email);
+        var id = await authors.CreateAuthor(Guid.NewGuid().ToString(), email);
 
         // The seed data has 3 observations; add 30 more to get 33 in total.
-        // The repository's page size is 32, so page 1 should have 32 observations and page 2 should have 1.
+        // The page size is 32, so page 1 should have 32 observations and page 2 should have 1.
         // If the page size changes, these numbers must change too.
         for (int i = 0; i < 30; i++)
         {
-            await repository.CreateObservation(id, Guid.NewGuid().ToString(), null, null, null);
+            await posts.CreateObservation(id, Guid.NewGuid().ToString(), null, null, null);
         }
 
         // Act
-        var p1 = await repository.GetObservations(1);
-        var p2 = await repository.GetObservations(2);
+        var p1 = await posts.GetObservations(1);
+        var p2 = await posts.GetObservations(2);
 
         // Assert
-        Assert.True(p1.Count() == 32);
-        Assert.True(p2.Count() == 1);
+        Assert.Equal(32, p1.Count);
+        Assert.Single(p2);
     }
 
     // Test that GetObservationsWithTaxa includes each observation's taxon:
@@ -267,11 +227,11 @@ public class RepositoryIntegrationTest : TestDatabase
     public async Task GetObservationsWithTaxa_IncludesTaxon()
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
         Context.ChangeTracker.Clear();
 
         // Act
-        var observations = await repository.GetObservationsWithTaxa();
+        var observations = await posts.GetObservationsWithTaxa();
 
         // Assert
         var heron = observations.Single(o => o.PostId == 1);
@@ -284,15 +244,15 @@ public class RepositoryIntegrationTest : TestDatabase
     public async Task GetObservationsWithTaxa_IncludesTaxonParent()
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
 
         // Delete the bear, whose taxon is Hejrer. Otherwise EF Core could load Hejrer through the bear
         // and fill in heron.Taxon.Parent by itself, so the test would pass even if the query never includes Parent.
-        await repository.DeleteObservation(2, "anton@gmail.com");
+        await posts.DeleteObservation(2, "anton@gmail.com");
         Context.ChangeTracker.Clear();
 
         // Act
-        var observations = await repository.GetObservationsWithTaxa();
+        var observations = await posts.GetObservationsWithTaxa();
 
         // Assert
         var heron = observations.Single(o => o.PostId == 1);
@@ -305,7 +265,7 @@ public class RepositoryIntegrationTest : TestDatabase
     public async Task GetObservation_ReturnsUsernameAndLicense()
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
         Context.ChangeTracker.Clear();
 
         // Post observation
@@ -313,13 +273,13 @@ public class RepositoryIntegrationTest : TestDatabase
         var authorId = "1";
         byte[] picBytes = [1, 2, 3];
         var license = "CC BY 4.0";
-        await repository.CreateObservation(authorId, text, picBytes, "image/png", license);
+        await posts.CreateObservation(authorId, text, picBytes, "image/png", license);
         Context.ChangeTracker.Clear();
 
         var id = (await Context.Observations.SingleAsync(o => o.Text == text)).PostId;
 
         // Act
-        var observation = await repository.GetObservation(id);
+        var observation = await posts.GetObservation(id);
 
         // Assert
         Assert.Equal("Petra", observation?.UserName);
@@ -354,10 +314,10 @@ public class RepositoryIntegrationTest : TestDatabase
     public async Task GetObservationTest(int postId, string expectedText)
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
 
         // Act
-        var obs = await repository.GetObservation(postId);
+        var obs = await posts.GetObservation(postId);
 
         // Assert
         Assert.NotNull(obs);
@@ -369,10 +329,10 @@ public class RepositoryIntegrationTest : TestDatabase
     public async Task GetObservationsTest()
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
 
         // Act
-        var actual = await repository.GetObservations(1);
+        var actual = await posts.GetObservations(1);
 
         // Assert
         Assert.NotNull(actual);
@@ -395,14 +355,48 @@ public class RepositoryIntegrationTest : TestDatabase
     public async Task GetObservationsByAuthorTest(string authorId, int expectedPostId, string expectedText)
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
 
         // Act
-        var actual = await repository.GetObservationsByAuthor(authorId, 1);
+        var actual = await posts.GetObservationsByAuthor(authorId, 1);
 
         // Assert
         Assert.NotNull(actual);
         Assert.Contains(actual, o => o.Id == expectedPostId && o.Text == expectedText);
+    }
+
+    // Test that DetachObservationsFromAuthor removes the link between an author and their observations:
+    // Petra (author 1) has observations before, none are listed under her afterwards,
+    // and the observations themselves still exist without an author.
+    [Fact]
+    public async Task DetachObservationsFromAuthor()
+    {
+        // Arrange
+        var posts = new PostRepository(Context);
+        Context.ChangeTracker.Clear();
+
+        var beforeDetach = await posts.GetAllObservationsByAuthor("1");
+
+        // Act
+        await posts.DetachObservationsFromAuthor("1");
+        Context.ChangeTracker.Clear();
+
+        var afterDetach = await posts.GetAllObservationsByAuthor("1");
+
+        // Assert
+        Assert.NotEmpty(beforeDetach);
+        Assert.Empty(afterDetach);
+
+        // Before the detach, every observation is linked to an author.
+        Assert.All(beforeDetach, before => Assert.NotNull(before.UserId));
+
+        // After the detach, the same observations still exist, but without an author.
+        foreach (var before in beforeDetach)
+        {
+            var after = await posts.GetObservation(before.Id);
+            Assert.NotNull(after);
+            Assert.Null(after.UserId);
+        }
     }
 
     // Test that GetCommentsForObservation returns both comments on the heron (observation 1).
@@ -412,10 +406,10 @@ public class RepositoryIntegrationTest : TestDatabase
     public async Task GetCommentsForObservationTest(int observationId, string expectedText)
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
 
         // Act
-        var actual = await repository.GetCommentsForObservation(observationId, 1);
+        var actual = await posts.GetCommentsForObservation(observationId, 1);
 
         // Assert
         Assert.NotNull(actual);
@@ -430,14 +424,36 @@ public class RepositoryIntegrationTest : TestDatabase
     public async Task GetCommentsByAuthorTest(string authorId, int expectedPostId, string expectedText)
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
 
         // Act
-        var actual = await repository.GetCommentsByAuthor(authorId, 1);
+        var actual = await posts.GetCommentsByAuthor(authorId, 1);
 
         // Assert
         Assert.NotNull(actual);
         Assert.Contains(actual, c => c.Id == expectedPostId && c.Text == expectedText);
+    }
+
+    // Test that DeleteCommentsByAuthor removes all of an author's comments:
+    // Petra (author 1) has comments before, and none afterwards.
+    [Fact]
+    public async Task DeleteCommentsByAuthor()
+    {
+        // Arrange
+        var posts = new PostRepository(Context);
+        Context.ChangeTracker.Clear();
+
+        var beforeDelete = await posts.GetAllCommentsByAuthor("1");
+
+        // Act
+        await posts.DeleteCommentsByAuthor("1");
+        Context.ChangeTracker.Clear();
+
+        var afterDelete = await posts.GetAllCommentsByAuthor("1");
+
+        // Assert
+        Assert.NotEmpty(beforeDelete);
+        Assert.Empty(afterDelete);
     }
 
     // Test that the first page of GetProposals contains both seeded proposals, with their ids and texts.
@@ -447,10 +463,10 @@ public class RepositoryIntegrationTest : TestDatabase
     public async Task GetProposalsTest(int expectedPostId, string expectedText)
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
 
         // Act
-        var actual = await repository.GetProposals(1);
+        var actual = await posts.GetProposals(1);
 
         // Assert
         Assert.NotNull(actual);
@@ -465,49 +481,35 @@ public class RepositoryIntegrationTest : TestDatabase
     public async Task GetProposalsForObservationTest(int observationId, int expectedPostId, string expectedText)
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
 
         // Act
-        var actual = await repository.GetProposalsForObservation(observationId, 1);
+        var actual = await posts.GetProposalsForObservation(observationId, 1);
 
         // Assert
         Assert.NotNull(actual);
         Assert.Contains(actual, p => p.Id == expectedPostId && p.Text == expectedText);
     }
 
-    // Test that GetAuthor returns the right user name for each seeded author.
-    [Theory]
-    [InlineData("1", "Petra")]
-    [InlineData("2", "Anton")]
-    public async Task GetAuthorTest(string authorId, string expectedName)
+    // Test that DeleteProposalsByAuthor removes all of an author's proposals:
+    // Petra (author 1) has proposals before, and none afterwards.
+    [Fact]
+    public async Task DeleteProposalsByAuthor()
     {
         // Arrange
-        var repository = new PostRepository(Context);
+        var posts = new PostRepository(Context);
+        Context.ChangeTracker.Clear();
+
+        var beforeDelete = await posts.GetAllProposalsByAuthor("1");
 
         // Act
-        var actual = await repository.GetAuthor(authorId);
+        await posts.DeleteProposalsByAuthor("1");
+        Context.ChangeTracker.Clear();
+
+        var afterDelete = await posts.GetAllProposalsByAuthor("1");
 
         // Assert
-        Assert.NotNull(actual);
-        Assert.Equal(expectedName, actual.UserName);
-    }
-
-    // Test that GetTaxon finds a taxon by its Darwin Core taxon id and returns its Danish vernacular name.
-    [Theory]
-    [InlineData("test-hejrer", "Hejrer")]
-    [InlineData("test-fiskehejre", "Fiskehejre")]
-    [InlineData("test-pelikaner", "Pelikaner")]
-    public async Task GetTaxonTest(string dwcTaxonId, string expectedVernacularName)
-    {
-        // Arrange
-        var repository = new PostRepository(Context);
-
-        // Act
-        var actual = await repository.GetTaxon(dwcTaxonId);
-
-        // Assert
-        Assert.NotNull(actual);
-        Assert.Equal(dwcTaxonId, actual.TaxonId);
-        Assert.Equal(expectedVernacularName, actual.TaxonName);
+        Assert.NotEmpty(beforeDelete);
+        Assert.Empty(afterDelete);
     }
 }

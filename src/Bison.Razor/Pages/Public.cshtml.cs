@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Bison.Core.DTOs;
 using Bison.Infrastructure.Services;
+using Bison.Core.Interfaces;
 using Bison.Core.Models;
 
 namespace Bison.Razor.Initial.Pages;
@@ -18,9 +19,9 @@ public class PublicModel : PageModel
 
     [BindProperty] public string? License { get; set; }
 
-    [BindProperty] public string? TaxonId {get; set;}
+    [BindProperty] public string? TaxonId { get; set; }
 
-    private readonly IPostService _service;
+    private readonly IPostService _postService;
     private readonly IFilterService _filterService;
     public List<ObservationDTO> Observations { get; set; } = null!;
 
@@ -30,9 +31,9 @@ public class PublicModel : PageModel
     // The dwc_TaxonID of the taxon the timeline is filtered by, or null when not filtering
     public string? SelectedTaxon { get; set; }
 
-    public PublicModel(IPostService service, IFilterService filterService)
+    public PublicModel(IPostService postService, IFilterService filterService)
     {
-        _service = service;
+        _postService = postService;
         _filterService = filterService;
     }
 
@@ -40,11 +41,11 @@ public class PublicModel : PageModel
     {
         if (page < 1) page = 1;
         CurrentPage = page;
-        Taxa = await _service.GetTaxa();
+        Taxa = await _postService.GetTaxa();
 
         if (string.IsNullOrWhiteSpace(taxon))
         {
-            Observations = await _service.GetObservations(page);
+            Observations = await _postService.GetObservations(page);
         }
         else
         {
@@ -78,7 +79,7 @@ public class PublicModel : PageModel
             return RedirectToPage("/Public", new { page = 1 });
         }
 
-        if (TaxonId != null && await _service.GetTaxon(TaxonId) is null)
+        if (TaxonId != null && await _postService.GetTaxon(TaxonId) is null)
         {
             TempData["ErrorMessage"] = "The chosen taxon does not exist";
             return RedirectToPage("/Public", new { page = 1 });
@@ -91,11 +92,11 @@ public class PublicModel : PageModel
             var pictureBytes = memoryStream.ToArray();
             var pictureContentType = Picture.ContentType;
 
-            await _service.CreateObservation(User.Identity!.Name!, Text, pictureBytes, pictureContentType, License, TaxonId);
+            await _postService.CreateObservation(User.Identity!.Name!, Text, pictureBytes, pictureContentType, License, TaxonId);
         }
         else
         {
-            await _service.CreateObservation(User.Identity!.Name!, Text, null, null, null, TaxonId);
+            await _postService.CreateObservation(User.Identity!.Name!, Text, null, null, null, TaxonId);
         }
         return RedirectToPage("/Public", new { page = 1 });
     }

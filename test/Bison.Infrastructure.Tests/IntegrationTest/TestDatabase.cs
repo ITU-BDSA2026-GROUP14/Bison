@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Bison.Core.Models;
 using Bison.Infrastructure.Data;
+using Bison.Core.Interfaces;
 
 namespace Bison.Infrastructure.Tests;
 

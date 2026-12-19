@@ -2,12 +2,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Bison.Core.DTOs;
 using Bison.Infrastructure.Services;
+using Bison.Core.Interfaces;
 
 namespace Bison.Razor.Initial.Pages;
 
 public class ObModel : PageModel
 {
-    private readonly IPostService _service;
+    private readonly IPostService _postService;
+    
     public ObservationDTO Observation { get; set; } = null!;
     public List<CommentDTO> Comments { get; set; } = new();
     public List<ProposalDTO> Proposals { get; set; } = new();
@@ -20,9 +22,9 @@ public class ObModel : PageModel
     [BindProperty] public string? ProposalTaxonId { get; set; }
     [BindProperty] public string? ProposalText { get; set; }
 
-    public ObModel(IPostService service)
+    public ObModel(IPostService postService)
     {
-        _service = service;
+        _postService = postService;
     }
 
     public async Task<ActionResult> OnGet(int? id, int page = 1)
@@ -45,7 +47,7 @@ public class ObModel : PageModel
             return Page();
         }
 
-        await _service.CreateComment(User.Identity.Name!, id, CommentText);
+        await _postService.CreateComment(User.Identity.Name!, id, CommentText);
         return RedirectToPage(new { id });
     }
 
@@ -61,7 +63,7 @@ public class ObModel : PageModel
             return Page();
         }
 
-        await _service.CreateProposal(User.Identity.Name!, id, ProposalTaxonId, ProposalText);
+        await _postService.CreateProposal(User.Identity.Name!, id, ProposalTaxonId, ProposalText);
         return RedirectToPage(new { id });
     }
 
@@ -73,31 +75,31 @@ public class ObModel : PageModel
     // Loads everything the page shows. Returns false if the observation doesn't exist.
     private async Task<bool> LoadObservation(int id, int page = 1)
     {
-        var observation = await _service.GetObservation(id);
+        var observation = await _postService.GetObservation(id);
         if (observation is null) return false;
 
         Observation = observation;
-        Comments = await _service.GetCommentsForObservation(id, page);
-        Proposals = await _service.GetProposalsForObservation(id, page);
-        Taxa = await _service.GetTaxa();
+        Comments = await _postService.GetCommentsForObservation(id, page);
+        Proposals = await _postService.GetProposalsForObservation(id, page);
+        Taxa = await _postService.GetTaxa();
         return true;
     }
 
     public async Task<ActionResult> OnGetPictureAsync(int id)
     {
-        var picture = await _service.GetImage(id);
+        var picture = await _postService.GetImage(id);
         if (picture is null) return NotFound();
         return File(picture.Data, picture.ContentType);
     }
     public async Task<IActionResult> OnGetSoundAsync(string taxonId)
     {
-        var taxon = await _service.GetTaxon(taxonId);
+        var taxon = await _postService.GetTaxon(taxonId);
         if (taxon is null || string.IsNullOrWhiteSpace(taxon.TaxonScienName))
         {
             return NotFound();
         }
 
-        var sound = await _service.GetTaxonSound(taxon.TaxonScienName);
+        var sound = await _postService.GetTaxonSound(taxon.TaxonScienName);
         if (sound is null) return NotFound();
 
         return Redirect(sound.FileUrl);

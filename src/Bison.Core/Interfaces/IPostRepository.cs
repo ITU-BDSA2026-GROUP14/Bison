@@ -2,12 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Bison.Core.DTOs;
 using Bison.Core.Models;
 
-namespace Bison.Infrastructure.Repositories;
+namespace Bison.Core.Interfaces;
 
 /// <summary>
-/// Repository for reading and writing users in the database.
+/// Repository for reading and writing all Posts in the database.
 /// </summary>
 /// <remarks>
+/// Post include Observations, Comments and Proposals
 /// All methods are async. Lookups by ID return <c>null</c> when no user is found
 /// instead of throwing.
 /// </remarks>
@@ -37,12 +38,6 @@ public interface IPostRepository
     /// </remarks>
     /// <returns>A list of <see cref="ObservationDTO"/>s </returns>
     Task<List<Observation>> GetObservationsWithTaxa();
-
-    /// <summary>Gives a specific <see cref="Taxon"/> from its id with its chain loaded</summary>
-    /// <param name="taxonId">The unique taxon id </param>
-    /// <returns> a specific Taxon entity</returns>
-    Task<Taxon?> GetTaxonEntity(string taxonId);
-
     /// <summary>
     /// Gets one page of <see cref="Observation"/>s written by a specific <see cref="Author"/>
     /// </summary>
@@ -95,21 +90,6 @@ public interface IPostRepository
     /// </returns>
     Task<List<ProposalDTO>> GetProposalsForObservation(int observationId, int page);
 
-    /// <summary> Gets a specific <see cref="Author"/></summary>
-    /// <param name="id">The Authors unique ID</param>
-    /// <returns>The Author entity as a <see cref="AuthorDTO"/>, can return null</returns>
-    Task<AuthorDTO?> GetAuthor(string id);
-
-    /// <summary> Gets a specific <see cref="Taxon"/></summary>
-    /// <param name="taxonId">The Taxons unique ID</param>
-    /// <returns>The Taxon entity as a <see cref="TaxonDTO"/>, can return null</returns>
-    Task<TaxonDTO?> GetTaxon(string taxonId);
-
-    /// <summary> Gets a specific <see cref="Image"/></summary>
-    /// <param name="imageId">The Images unique ID</param>
-    /// <returns>The images entity as a <see cref="ImageDTO"/>, can return null</returns>
-    Task<ImageDTO?> GetImage(int imageId);
-
     /// <summary> Writes a new <see cref="Observation"/> into the database</summary>
     /// <param name="author">The <see cref="Author"/> entity</param>
     /// <param name="text">The observations text</param>
@@ -118,11 +98,6 @@ public interface IPostRepository
     /// <param name="license">The images license, can be null</param>
     /// <param name="taxonId">The dwc_TaxonID of the observed taxon, can be null</param>
     Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license, string? taxonId = null);
-
-    /// <summary>Retrieves all <see cref="Taxon"/>s sorted by name</summary>
-    /// <remarks> Used for choosing a proposal on the frontpage</remarks>
-    /// <returns>A list of Taxon entities as <see cref="ImageDTO"></returns>
-    Task<List<TaxonDTO>> GetTaxa();
 
     /// <summary> Writes a new <see cref="Comment"/> into the database</summary>
     /// <param name="userId">The <see cref="Author">s unique id</param>
@@ -136,17 +111,6 @@ public interface IPostRepository
     /// <param name="taxonId">The <see cref="Taxon">s unique id</param>
     /// <param name="text">The text written by the author</param>
     Task<int> CreateProposal(string userId, int observationId, string taxonId, string text);
-
-    /// <summary> Gets a specific <see cref="Author"/> from a unique email</summary>
-    /// <param name="email">The authors unique email</param>
-    /// <returns>The specific <see cref="AuthorDTO"/>, </returns>
-    Task<AuthorDTO?> GetAuthorByEmail(string email);
-
-    /// <summary> Writes a new <see cref="Author"/> into the database</summary>
-    /// <param name="userName">The <see cref="Author">s username</param>
-    /// <param name="email">The authors unique email</param>
-    Task<string> CreateAuthor(string userName, string email);
-
 
     /// <summary>
     /// Gets all observations of <see cref="Observation"/>s written by a specific <see cref="Author"/>
@@ -189,7 +153,7 @@ public interface IPostRepository
     /// Used for the "forget me" feature
     /// </remarks>
     /// <param name="userId">The <see cref="Author"/>s unique ID</param>
-    Task DetachPostsFromAuthor(string userId);
+    Task DetachObservationsFromAuthor(string userId);
 
     /// <summary>Deletes a specific <see cref="Observation"/> from a user the database</summary>
     /// <remarks> Used for the "forget me" feature</remarks>
