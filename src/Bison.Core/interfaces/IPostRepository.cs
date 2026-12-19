@@ -116,7 +116,8 @@ public interface IPostRepository
     /// <param name="picture">The data, <see cref="Image"> can be null</param>
     /// <param name="pictureContentType">The images format, can be null</param>
     /// <param name="license">The images license, can be null</param>
-    Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license);
+    /// <param name="taxonId">The dwc_TaxonID of the observed taxon, can be null</param>
+    Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license, string? taxonId = null);
 
     /// <summary>Retrieves all <see cref="Taxon"/>s sorted by name</summary>
     /// <remarks> Used for choosing a proposal on the frontpage</remarks>

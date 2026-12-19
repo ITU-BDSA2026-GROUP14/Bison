@@ -26,8 +26,8 @@ public interface IPostService
     /// <inheritdoc cref="IPostRepository.GetProposalsForObservation(int, int)"/>
     Task<List<ProposalDTO>> GetProposalsForObservation(int observationId, int page);
 
-    /// <inheritdoc cref="IPostRepository.CreateObservation(string, string, byte[], string, string)"/>
-    Task CreateObservation(string authorEmail, string text, byte[]? picture, string? pictureContentType, string? license);
+    /// <inheritdoc cref="IPostRepository.CreateObservation(string, string, byte[], string, string, string)"/>
+    Task CreateObservation(string authorEmail, string text, byte[]? picture, string? pictureContentType, string? license, string? taxonId = null);
 
     /// <inheritdoc cref="IPostRepository.GetAuthor(string)"/>
     Task<AuthorDTO?> GetAuthor(string id);

@@ -26,13 +26,13 @@ public class PostService : IPostService
     public Task<TaxonDTO?> GetTaxon(string taxonId) => _repository.GetTaxon(taxonId);
     public Task<List<TaxonDTO>> GetTaxa() => _repository.GetTaxa();
     public Task<ImageDTO?> GetImage(int imageId) => _repository.GetImage(imageId);
-    public async Task CreateObservation(string authorEmail, string text, byte[]? picture, string? pictureContentType, string? license)
+    public async Task CreateObservation(string authorEmail, string text, byte[]? picture, string? pictureContentType, string? license, string? taxonId = null)
     {
         var dto = await _repository.GetAuthorByEmail(authorEmail)
             ?? throw new InvalidOperationException("Author does not exist");
 
         var author = new Author { Id = dto.Id };
-        await _repository.CreateObservation(dto.Id, text, picture, pictureContentType, license);
+        await _repository.CreateObservation(dto.Id, text, picture, pictureContentType, license, taxonId);
     }
 
     // delets a single observation from there observation id
