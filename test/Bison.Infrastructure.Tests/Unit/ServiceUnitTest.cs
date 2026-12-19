@@ -153,9 +153,9 @@ public class ServiceUnitTest
         _repository.AuthorToReturn = Anton;
         var picture = new byte[] { 1, 2, 3 };
 
-        await _service.CreateObservation("anton@gmail.com", "A heron", picture, "image/png", "CC BY 4.0");
+        await _service.CreateObservation("anton@gmail.com", "A heron", picture, "image/png", "CC BY 4.0", "test-hejrer");
 
-        Assert.Equal(new[] { "GetAuthorByEmail(anton@gmail.com)", "CreateObservation(2, A heron, image/png, CC BY 4.0)" }, _repository.Calls);
+        Assert.Equal(new[] { "GetAuthorByEmail(anton@gmail.com)", "CreateObservation(2, A heron, image/png, CC BY 4.0, test-hejrer)" }, _repository.Calls);
         // The picture is not part of the recorded call, so check it separately.
         Assert.Same(picture, _repository.SavedPicture);
     }
@@ -347,10 +347,10 @@ public class FakePostRepository : IPostRepository
     public Task<List<TaxonDTO>> GetTaxa() => Remember("GetTaxa()", TaxaToReturn);
     public Task<ImageDTO?> GetImage(int imageId) => Remember($"GetImage({imageId})", ImageToReturn);
 
-    public Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license)
+    public Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license, string? taxonId = null)
     {
         SavedPicture = picture;
-        return Remember($"CreateObservation({authorId}, {text}, {pictureContentType}, {license})");
+        return Remember($"CreateObservation({authorId}, {text}, {pictureContentType}, {license}, {taxonId})");
     }
 
     public Task<string> CreateAuthor(string userName, string email) => Remember($"CreateAuthor({userName}, {email})", NewAuthorId);

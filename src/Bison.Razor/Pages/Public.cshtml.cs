@@ -18,6 +18,8 @@ public class PublicModel : PageModel
 
     [BindProperty] public string? License { get; set; }
 
+    [BindProperty] public string? TaxonId {get; set;}
+
     private readonly IPostService _service;
     private readonly IFilterService _filterService;
     public List<ObservationDTO> Observations { get; set; } = null!;
@@ -76,6 +78,12 @@ public class PublicModel : PageModel
             return RedirectToPage("/Public", new { page = 1 });
         }
 
+        if (TaxonId != null && await _service.GetTaxon(TaxonId) is null)
+        {
+            TempData["ErrorMessage"] = "The chosen taxon does not exist";
+            return RedirectToPage("/Public", new { page = 1 });
+        }
+
         if (Picture != null)
         {
             using var memoryStream = new MemoryStream();
@@ -83,11 +91,11 @@ public class PublicModel : PageModel
             var pictureBytes = memoryStream.ToArray();
             var pictureContentType = Picture.ContentType;
 
-            await _service.CreateObservation(User.Identity!.Name!, Text, pictureBytes, pictureContentType, License);
+            await _service.CreateObservation(User.Identity!.Name!, Text, pictureBytes, pictureContentType, License, TaxonId);
         }
         else
         {
-            await _service.CreateObservation(User.Identity!.Name!, Text, null, null, null);
+            await _service.CreateObservation(User.Identity!.Name!, Text, null, null, null, TaxonId);
         }
         return RedirectToPage("/Public", new { page = 1 });
     }

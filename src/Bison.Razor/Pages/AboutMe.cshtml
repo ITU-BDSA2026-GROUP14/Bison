@@ -42,6 +42,10 @@
                 <li>
                     <p>
                         <a href="/ob/@obs.Id">@obs.Text</a>
+                        @if (obs.TaxonName is not null)
+                        {
+                            <b>(@obs.TaxonName)</b>
+                        }
                         <small>&mdash; @obs.PubDate</small>
                     </p>
                     @if (obs.ImageId is not null)

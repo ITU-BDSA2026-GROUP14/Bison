@@ -23,6 +23,10 @@
                     }
                 </strong>
                 @Model.Observation.Text
+                @if (Model.Observation.TaxonName is not null)
+                {
+                    <b>(@Model.Observation.TaxonName)</b>
+                }
                 <small>&mdash; @Model.Observation.PubDate</small>
             </p>
             @if (Model.Observation.ImageId is not null)

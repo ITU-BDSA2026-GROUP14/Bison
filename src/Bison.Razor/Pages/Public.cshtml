@@ -43,7 +43,14 @@
                     <h3> What did you spot today? </h3>
                     <form method="post" enctype="multipart/form-data">
                         <textarea name="Text" rows="5" placeholder="Describe your observation..."></textarea>
-
+                        <label for="post-taxon-select">Which taxon is it? (optional)</label>
+                        <select name="TaxonId" id="post-taxon-select">
+                            <option value="">I don't know </option>
+                            @foreach (var taxon in Model.Taxa)
+                            {
+                                <option value ="@taxon.TaxonId">@(taxon.TaxonName ?? taxon.ScientificName ?? taxon.TaxonId )</option>
+                            }
+                        </select>
                         <input type="file" id="picture-input" name="Picture" accept="image/jpeg,image/png,image/gif,image/webp">
 
                         <select name="License" id="license-select" hidden>
@@ -89,6 +96,10 @@
                                 }
                             </strong>
                             @obs.Text
+                            @if (obs.TaxonName is not null)
+                            {
+                                <b>(@obs.TaxonName)</b>
+                            }
                             <small>&mdash; @obs.PubDate &middot; <a href="/ob/@obs.Id">Comments &amp; proposals</a></small>
                         </p>
                         @if (obs.ImageId is not null)
