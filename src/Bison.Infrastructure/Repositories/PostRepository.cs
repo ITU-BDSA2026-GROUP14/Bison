@@ -204,21 +204,6 @@ public class PostRepository : IPostRepository
         );
     }
 
-    // Retrieves Taxon from its id
-    public async Task<TaxonDTO?> GetTaxon(string taxonId)
-    {
-        var taxon = await _context.Taxons
-        .Include(t => t.Parent)
-        .FirstOrDefaultAsync(t => t.dwc_TaxonID == taxonId);
-        if (taxon is null) return null;
-        return new TaxonDTO(
-            taxon.dwc_TaxonID,
-            taxon.ScienName,
-            taxon.VernacularName,
-            taxon.Parent?.dwc_TaxonID,
-            taxon.ScienName
-        );
-    }
 
     // Writes a observation into the databaser
     public async Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license)
@@ -241,33 +226,6 @@ public class PostRepository : IPostRepository
 
         _context.Observations.Add(observation);
         await _context.SaveChangesAsync();
-    }
-
-
-    // retrives a image from its Id
-    public async Task<ImageDTO?> GetImage(int imageId)
-    {
-        var image = await _context.Images.FindAsync(imageId);
-        if (image is null) return null;
-        return new ImageDTO(image.ImageId, image.Data, image.ContentType);
-    }
-
-    // Retrieves all Taxa, sorted by name, e.g. for choosing one in a proposal
-    public async Task<List<TaxonDTO>> GetTaxa()
-    {
-        var taxa = await _context.Taxons
-        .Include(t => t.Parent)
-        .OrderBy(t => t.VernacularName ?? t.ScienName)
-        .ToListAsync();
-
-        return taxa.Select(t => new TaxonDTO(
-            t.dwc_TaxonID,
-            t.ScienName,
-            t.VernacularName,
-            t.Parent?.dwc_TaxonID,
-            t.ScienName
-        ))
-        .ToList();
     }
 
     // Creates a new Comment on an Observation and returns its id
@@ -311,15 +269,6 @@ public class PostRepository : IPostRepository
         _context.Proposals.Add(proposal);
         await _context.SaveChangesAsync();
         return proposal.PostId;
-    }
-
-    // Retrieves an Author from their email, or null if none exists
-    public async Task<AuthorDTO?> GetAuthorByEmail(string email)
-    {
-        var author = await _context.Authors.FirstOrDefaultAsync(a => a.Email == email);
-        if (author is null) return null;
-
-        return new AuthorDTO(author.Id, author.UserName, author.Email);
     }
 
     // Creates a new Author and returns its id
@@ -425,7 +374,6 @@ public class PostRepository : IPostRepository
         }
         await _context.SaveChangesAsync();
     }
-
 
     public async Task DetachObservationsFromAuthor(string userId)
     {

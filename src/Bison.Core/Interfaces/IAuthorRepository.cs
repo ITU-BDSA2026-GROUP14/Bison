@@ -12,7 +12,7 @@ namespace Bison.Core.Interfaces;
 /// instead of throwing.
 /// </remarks>
 
-public interface IAuthorReposity
+public interface IAuthorRepository
 {
     /// <summary> Gets a specific <see cref="Author"/></summary>
     /// <param name="id">The Authors unique ID</param>

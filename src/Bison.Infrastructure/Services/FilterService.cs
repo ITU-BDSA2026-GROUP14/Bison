@@ -8,21 +8,23 @@ namespace Bison.Infrastructure.Services;
 public class FilterService : IFilterService
 {
     private const string timestampFormat = "MM/dd/yy H:mm:ss";
-    private readonly IPostRepository _repository;
+    private readonly IPostRepository _postRepository;
+    private readonly ITaxonRepository _taxonRepository;
 
-    public FilterService(IPostRepository repository)
+    public FilterService(IPostRepository postRepository, ITaxonRepository taxonRepository)
     {
-        _repository = repository;
+        _postRepository = postRepository;
+        _taxonRepository = taxonRepository;
     }
 
     public async Task<List<ObservationDTO>> GetObservationsByTaxon(string taxonId, int page)
     {
-        var root = await _repository.GetTaxonEntity(taxonId);
+        var root = await _taxonRepository.GetTaxonEntity(taxonId);
         if (root is null) return new List<ObservationDTO>();
 
         // Observations without a taxon cannot match any taxon filter, and the Dafny
         // contract assumes getTaxon() is never null, so leave them out.
-        var observations = (await _repository.GetObservationsWithTaxa())
+        var observations = (await _postRepository.GetObservationsWithTaxa())
             .Where(o => o.Taxon is not null)
             .ToArray();
 

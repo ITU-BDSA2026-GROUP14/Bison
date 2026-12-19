@@ -37,14 +37,24 @@ builder.Services.AddAuthentication().AddGitHub(options =>
 // Add services to the container.
 builder.Services.AddRazorPages();
 builder.Services.AddDbContext<BisonDBContext>(options => options.UseSqlite($"Data Source={dbPath}"));
+
+//Repositorys
 builder.Services.AddScoped<IPostRepository, PostRepository>();
+builder.Services.AddScoped<IAuthorRepository, AuthorRepository>();
+builder.Services.AddScoped<IImageRepository, ImageRepository>();
+builder.Services.AddScoped<ITaxonRepository, TaxonRepository>();
+
+//Services
+builder.Services.AddScoped<IFilterService, FilterService>();
+builder.Services.AddScoped<IAuthorService, AuthorService>();
 builder.Services.AddScoped<IPostService, PostService>();
+
+//Http Clients
 builder.Services.AddHttpClient<ISoundRepository, SoundRepository>(client =>
 {
     client.DefaultRequestHeaders.UserAgent.ParseAdd("Bison/1.0 (ITU student project)");
 });
-builder.Services.AddScoped<IFilterService, FilterService>();
-builder.Services.AddScoped<IAuthorReposity, AuthorRepository>();
+
 
 var app = builder.Build();
 

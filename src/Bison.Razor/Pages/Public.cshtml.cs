@@ -19,7 +19,7 @@ public class PublicModel : PageModel
 
     [BindProperty] public string? License { get; set; }
 
-    private readonly IPostService _service;
+    private readonly IPostService _postService;
     private readonly IFilterService _filterService;
     public List<ObservationDTO> Observations { get; set; } = null!;
 
@@ -29,9 +29,9 @@ public class PublicModel : PageModel
     // The dwc_TaxonID of the taxon the timeline is filtered by, or null when not filtering
     public string? SelectedTaxon { get; set; }
 
-    public PublicModel(IPostService service, IFilterService filterService)
+    public PublicModel(IPostService postService, IFilterService filterService)
     {
-        _service = service;
+        _postService = postService;
         _filterService = filterService;
     }
 
@@ -39,11 +39,11 @@ public class PublicModel : PageModel
     {
         if (page < 1) page = 1;
         CurrentPage = page;
-        Taxa = await _service.GetTaxa();
+        Taxa = await _postService.GetTaxa();
 
         if (string.IsNullOrWhiteSpace(taxon))
         {
-            Observations = await _service.GetObservations(page);
+            Observations = await _postService.GetObservations(page);
         }
         else
         {
@@ -84,11 +84,11 @@ public class PublicModel : PageModel
             var pictureBytes = memoryStream.ToArray();
             var pictureContentType = Picture.ContentType;
 
-            await _service.CreateObservation(User.Identity!.Name!, Text, pictureBytes, pictureContentType, License);
+            await _postService.CreateObservation(User.Identity!.Name!, Text, pictureBytes, pictureContentType, License);
         }
         else
         {
-            await _service.CreateObservation(User.Identity!.Name!, Text, null, null, null);
+            await _postService.CreateObservation(User.Identity!.Name!, Text, null, null, null);
         }
         return RedirectToPage("/Public", new { page = 1 });
     }
