@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Bison.Core.DTOs;
 using Microsoft.Extensions.Configuration;
+using Bison.Core.Interfaces;
 
 namespace Bison.Infrastructure.Repositories;
 

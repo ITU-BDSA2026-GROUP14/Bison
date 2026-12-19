@@ -1,6 +1,7 @@
 using Bison.Core.DTOs;
 using Bison.Infrastructure.Services;
 using Bison.Infrastructure.Repositories;
+using Bison.Core.Interfaces;
 using Xunit;
 
 namespace Bison.Infrastructure.Tests;

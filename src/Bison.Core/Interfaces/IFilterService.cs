@@ -1,6 +1,6 @@
 using Bison.Core.DTOs;
 
-namespace Bison.Infrastructure.Services;
+namespace Bison.Core.Interfaces;
 
 public interface IFilterService
 {

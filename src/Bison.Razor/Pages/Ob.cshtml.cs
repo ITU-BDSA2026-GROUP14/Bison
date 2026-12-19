@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Bison.Core.DTOs;
 using Bison.Infrastructure.Services;
+using Bison.Core.Interfaces;
 
 namespace Bison.Razor.Initial.Pages;
 

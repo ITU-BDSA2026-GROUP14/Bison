@@ -2,6 +2,7 @@ using Bison.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Bison.Core.DTOs;
 using Bison.Core.Models;
+using Bison.Core.Interfaces;
 using System.Net;
 
 namespace Bison.Infrastructure.Repositories;

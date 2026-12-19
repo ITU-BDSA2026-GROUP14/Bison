@@ -1,6 +1,7 @@
 using Bison.Core.DTOs;
 using Bison.Core.Models;
 using Bison.Infrastructure.Repositories;
+using Bison.Core.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualBasic;
 

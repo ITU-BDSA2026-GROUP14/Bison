@@ -2,12 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Bison.Core.DTOs;
 using Bison.Core.Models;
 
-namespace Bison.Infrastructure.Repositories;
+namespace Bison.Core.Interfaces;
 
 /// <summary>
-/// Repository for reading and writing users in the database.
+/// Repository for reading and writing all Posts in the database.
 /// </summary>
 /// <remarks>
+/// Post include Observations, Comments and Proposals
 /// All methods are async. Lookups by ID return <c>null</c> when no user is found
 /// instead of throwing.
 /// </remarks>
@@ -145,7 +146,6 @@ public interface IPostRepository
     /// <param name="userName">The <see cref="Author">s username</param>
     /// <param name="email">The authors unique email</param>
     Task<string> CreateAuthor(string userName, string email);
-
 
     /// <summary>
     /// Gets all observations of <see cref="Observation"/>s written by a specific <see cref="Author"/>

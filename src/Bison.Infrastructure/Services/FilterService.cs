@@ -1,6 +1,6 @@
 using Bison.Core.DTOs;
 using Bison.Core.Models;
-using Bison.Infrastructure.Repositories;
+using Bison.Core.Interfaces;
 
 namespace Bison.Infrastructure.Services;
 

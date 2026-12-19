@@ -4,6 +4,7 @@ using Bison.Core.Models;
 using Bison.Infrastructure.Data;
 using Bison.Infrastructure.Repositories;
 using Bison.Infrastructure.Services;
+using Bison.Core.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,6 +44,7 @@ builder.Services.AddHttpClient<ISoundRepository, SoundRepository>(client =>
     client.DefaultRequestHeaders.UserAgent.ParseAdd("Bison/1.0 (ITU student project)");
 });
 builder.Services.AddScoped<IFilterService, FilterService>();
+builder.Services.AddScoped<IAuthorReposity, AuthorRepository>();
 
 var app = builder.Build();
 

@@ -1,7 +1,6 @@
 using Bison.Core.DTOs;
-using Bison.Infrastructure.Repositories;
 
-namespace Bison.Infrastructure.Services;
+namespace Bison.Core.Interfaces;
 
 public interface IPostService
 {
@@ -37,7 +36,6 @@ public interface IPostService
 
     /// <inheritdoc cref="IPostRepository.GetImage(int)"/>
     Task<ImageDTO?> GetImage(int imageId);
-
     
     /// <inheritdoc cref="IPostRepository.GetTaxa"/>
     Task<List<TaxonDTO>> GetTaxa();
