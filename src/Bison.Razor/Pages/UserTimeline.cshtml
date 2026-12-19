@@ -26,6 +26,10 @@
                             <a href="/@ob.UserId">@ob.UserName</a>
                         </strong>
                         @ob.Text
+                        @if (ob.TaxonName is not null)
+                        {
+                            <b>(@ob.TaxonName)</b>
+                        }
                         <small>&mdash; @ob.PubDate &middot; <a href="/ob/@ob.Id">Comments &amp; proposals</a></small>
                     </p>
                     @if (ob.ImageId is not null)
