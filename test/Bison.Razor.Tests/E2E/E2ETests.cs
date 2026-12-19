@@ -430,6 +430,15 @@ public class FrontPageTests : PageTest
         await Page.ReloadAsync();
         await Expect(postedObservation).ToBeVisibleAsync();
 
+        // Comment on another user's observation
+        var commentText = $"Comment to forget {Guid.NewGuid()}";
+        await Page.GotoAsync(_app.BaseUrl + "/ob/1");
+        await Page.Locator("#CommentText").FillAsync(commentText);
+        await Page.Locator("#CommentText").PressAsync("Enter");
+
+        var postedComment = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = commentText });
+        await Expect(postedComment).ToBeVisibleAsync();
+
         // Navigate to About Me
         await Page.Locator("a[href='/AboutMe']").ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "About Me", Exact = true })).ToBeVisibleAsync();
@@ -441,6 +450,11 @@ public class FrontPageTests : PageTest
         await Expect(Page).ToHaveURLAsync(_app.BaseUrl);
 
         await Expect(postedObservation).ToHaveCountAsync(0);
+
+        // Confirm the comment is not shown anymore
+        await Page.GotoAsync(_app.BaseUrl + "/ob/1");
+        await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "Comments", Exact = true })).ToBeVisibleAsync();
+        await Expect(postedComment).ToHaveCountAsync(0);
     }
 
     // Test that "Forget me" with "Keep my observations online" keeps the observation on the timeline,
@@ -470,6 +484,15 @@ public class FrontPageTests : PageTest
         await Page.ReloadAsync();
         await Expect(postedObservation).ToBeVisibleAsync();
 
+        // Comment on another user's observation
+        var commentText = $"Comment to forget {Guid.NewGuid()}";
+        await Page.GotoAsync(_app.BaseUrl + "/ob/1");
+        await Page.Locator("#CommentText").FillAsync(commentText);
+        await Page.Locator("#CommentText").PressAsync("Enter");
+
+        var postedComment = Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = commentText });
+        await Expect(postedComment).ToBeVisibleAsync();
+
         // Navigate to About Me
         await Page.Locator("a[href='/AboutMe']").ClickAsync();
         await Expect(Page.GetByRole(AriaRole.Heading, new() { Name = "About Me", Exact = true })).ToBeVisibleAsync();
@@ -477,10 +500,15 @@ public class FrontPageTests : PageTest
         await Page.Locator("button[name='askForget']").ClickAsync();
         await Page.Locator("button[id='forgetMekeepObservations']").ClickAsync();
 
-        // Confirm observation is deleted, but still shown on the timeline as written by a "deleted user"
+        // Confirm observation is kept, but shows "deleted user"
         await Expect(Page).ToHaveURLAsync(_app.BaseUrl);
         await Expect(postedObservation).ToBeVisibleAsync();
         await Expect(postedObservation.GetByText("deleted user")).ToBeVisibleAsync();
+
+        // Confirm the comment is kept, but shows "deleted user"
+        await Page.GotoAsync(_app.BaseUrl + "/ob/1");
+        await Expect(postedComment).ToBeVisibleAsync();
+        await Expect(postedComment.GetByText("deleted user")).ToBeVisibleAsync();
     }
 
     // Test that a logged-in user does not see a Delete button on another user's observation (Petra's heron).

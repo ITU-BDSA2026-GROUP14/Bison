@@ -285,6 +285,26 @@ public class RepositoryIntegrationTest : TestDatabase
         Assert.Equal("Petra", observation?.UserName);
         Assert.Equal(license, observation?.License);
     }
+    
+    // Test that the chosen taxon is saved with the observation
+    [Fact]
+    public async Task CreateObservation_SavesTaxon()
+    {
+        var repository = new PostRepository(Context);
+        await repository.CreateObservation("1", "Heron with taxon", null, null, null, "test-fiskehejre");
+        Context.ChangeTracker.Clear();
+        var observation = await Context.Observations.Include(o => o.Taxon).SingleAsync(o => o.Text == "Heron with taxon");
+        Assert.Equal("test-fiskehejre", observation.Taxon?.dwc_TaxonID);
+    }
+
+    // Test that an unknown taxon id throws an exception and nothing is saved
+    [Fact]
+    public async Task CreateObservation_UnknownTaxonThrows()
+    {
+        var repository = new PostRepository(Context);
+        await Assert.ThrowsAsync<ArgumentException>(() => repository.CreateObservation("1", "Unknown taxon", null, null, null, "not-a-taxon"));
+        Assert.False(await Context.Observations.AnyAsync(o => o.Text == "Unknown taxon"));
+    }
 
     // Test that GetObservation returns the right text for each seeded observation.
     [Theory]

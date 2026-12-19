@@ -157,9 +157,9 @@ public class ServiceUnitTest
         _authors.AuthorToReturn = Anton;
         var picture = new byte[] { 1, 2, 3 };
 
-        await _postService.CreateObservation("anton@gmail.com", "A heron", picture, "image/png", "CC BY 4.0");
+        await _postService.CreateObservation("anton@gmail.com", "A heron", picture, "image/png", "CC BY 4.0", "test-hejrer");
 
-        Assert.Equal(new[] { "GetAuthorByEmail(anton@gmail.com)", "CreateObservation(2, A heron, image/png, CC BY 4.0)" }, _calls);
+        Assert.Equal(new[] { "GetAuthorByEmail(anton@gmail.com)", "CreateObservation(2, A heron, image/png, CC BY 4.0, test-hejrer)" }, _calls);
         // The picture is not part of the recorded call, so check it separately.
         Assert.Same(picture, _posts.SavedPicture);
     }
@@ -351,10 +351,10 @@ public class FakePostRepository : IPostRepository
     public Task<List<ProposalDTO>> GetProposalsForObservation(int observationId, int page) => Remember($"GetProposalsForObservation({observationId}, {page})", ProposalsToReturn);
     public Task<List<ProposalDTO>> GetAllProposalsByAuthor(string id) => Remember($"GetAllProposalsByAuthor({id})", ProposalsToReturn);
 
-    public Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license)
+    public Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license, string? taxonId = null)
     {
         SavedPicture = picture;
-        return Remember($"CreateObservation({authorId}, {text}, {pictureContentType}, {license})");
+        return Remember($"CreateObservation({authorId}, {text}, {pictureContentType}, {license}, {taxonId})");
     }
 
     public Task<int> CreateComment(string userId, int observationId, string text) => Remember($"CreateComment({userId}, {observationId}, {text})", NewPostId);
@@ -363,7 +363,7 @@ public class FakePostRepository : IPostRepository
     public Task DeleteCommentsByAuthor(string userId) => Remember($"DeleteCommentsByAuthor({userId})");
     public Task DeleteProposalsByAuthor(string userId) => Remember($"DeleteProposalsByAuthor({userId})");
     public Task DeleteObservationsByAuthor(string userId) => Remember($"DeleteObservationsByAuthor({userId})");
-    public Task DetachObservationsFromAuthor(string userId) => Remember($"DetachObservationsFromAuthor({userId})");
+    public Task DetachPostsFromAuthor(string userId) => Remember($"DetachPostsFromAuthor({userId})");
 
     // Not used by the service tests, so it is not faked.
     public Task<List<Observation>> GetObservationsWithTaxa() => throw new NotImplementedException();

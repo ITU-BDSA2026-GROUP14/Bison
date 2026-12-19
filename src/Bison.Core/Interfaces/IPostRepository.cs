@@ -96,7 +96,8 @@ public interface IPostRepository
     /// <param name="picture">The data, <see cref="Image"> can be null</param>
     /// <param name="pictureContentType">The images format, can be null</param>
     /// <param name="license">The images license, can be null</param>
-    Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license);
+    /// <param name="taxonId">The dwc_TaxonID of the observed taxon, can be null</param>
+    Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license, string? taxonId = null);
 
     /// <summary> Writes a new <see cref="Comment"/> into the database</summary>
     /// <param name="userId">The <see cref="Author">s unique id</param>
@@ -145,14 +146,14 @@ public interface IPostRepository
     /// <param name="userId">The <see cref="Author"/>s unique ID</param>
     Task DeleteObservationsByAuthor(string userId);
 
-    /// <summary>Detaches all <see cref="Observation"/>s from the <see cref="Author"> </summary>
+    /// <summary>Detaches all <see cref="Post"/>s (observations, comments and proposals) from the <see cref="Author"/></summary>
     /// <remarks>
-    /// Detaching in this case means the observations stays on the page,
-    /// but will be shown as "deletedUser" instead
+    /// Detaching in this case means the posts stay on the page,
+    /// but are shown as "deleted user" instead of the author's name.
     /// Used for the "forget me" feature
     /// </remarks>
     /// <param name="userId">The <see cref="Author"/>s unique ID</param>
-    Task DetachObservationsFromAuthor(string userId);
+    Task DetachPostsFromAuthor(string userId);
 
     /// <summary>Deletes a specific <see cref="Observation"/> from a user the database</summary>
     /// <remarks> Used for the "forget me" feature</remarks>

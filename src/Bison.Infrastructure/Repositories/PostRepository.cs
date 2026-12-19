@@ -25,6 +25,7 @@ public class PostRepository : IPostRepository
         var obs = await _context.Observations
         .Include(o => o.Author)
         .Include(o => o.Image)
+        .Include(o => o.Taxon)
         .FirstOrDefaultAsync(o => o.PostId == observationId);
 
         if (obs is null) return null;
@@ -36,7 +37,8 @@ public class PostRepository : IPostRepository
             obs.AuthorId,
             obs.Author?.UserName,
             obs.ImageId,
-            obs.Image != null ? obs.Image.License : null
+            obs.Image != null ? obs.Image.License : null,
+            obs.Taxon?.VernacularName ?? obs.Taxon?.ScienName
             );
     }
 
@@ -54,7 +56,8 @@ public class PostRepository : IPostRepository
             o.AuthorId,
             o.Author != null ? o.Author.UserName : null,
             o.ImageId,
-            o.Image != null ? o.Image.License : null
+            o.Image != null ? o.Image.License : null,
+            o.Taxon != null ? o.Taxon.VernacularName ?? o.Taxon.ScienName : null
         ))
         .ToListAsync();
     }
@@ -97,7 +100,8 @@ public class PostRepository : IPostRepository
             o.AuthorId,
             o.Author != null ? o.Author.UserName : null,
             o.ImageId,
-            o.Image != null ? o.Image.License : null
+            o.Image != null ? o.Image.License : null,
+            o.Taxon != null ? o.Taxon.VernacularName ?? o.Taxon.ScienName : null
         ))
         .ToListAsync();
     }
@@ -206,7 +210,7 @@ public class PostRepository : IPostRepository
 
 
     // Writes a observation into the databaser
-    public async Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license)
+    public async Task CreateObservation(string authorId, string text, byte[]? picture, string? pictureContentType, string? license, string? taxonId = null)
     {
         var author = await _context.Authors.FindAsync(authorId)
             ?? throw new InvalidOperationException($"No author with id {authorId}"); // if user dosnt exist something went very wong, stop the program
@@ -223,7 +227,11 @@ public class PostRepository : IPostRepository
         {
             observation.Image = new Image { Data = picture, ContentType = pictureContentType!, License = license };
         }
-
+        if (taxonId != null)
+        {
+            observation.Taxon = await _context.Taxons.FirstOrDefaultAsync(t=> t.dwc_TaxonID == taxonId)
+            ?? throw new ArgumentException($"No taxon with id {taxonId}", nameof(taxonId));
+        }
         _context.Observations.Add(observation);
         await _context.SaveChangesAsync();
     }
@@ -293,7 +301,8 @@ public class PostRepository : IPostRepository
             o.AuthorId,
             o.Author != null ? o.Author.UserName : null,
             o.ImageId,
-            o.Image != null ? o.Image.License : null
+            o.Image != null ? o.Image.License : null,
+            o.Taxon != null ? o.Taxon.VernacularName ?? o.Taxon.ScienName : null
         ))
         .ToListAsync();
     }
@@ -375,15 +384,16 @@ public class PostRepository : IPostRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task DetachObservationsFromAuthor(string userId)
+    public async Task DetachPostsFromAuthor(string userId)
     {
-        var observations = await _context.Observations
-            .Where(c => c.AuthorId == userId)
+        // Posts holds observations, comments and proposals, since they all inherit from Post
+        var posts = await _context.Posts
+            .Where(p => p.AuthorId == userId)
             .ToListAsync();
 
-        foreach (var observation in observations)
+        foreach (var post in posts)
         {
-            observation.AuthorId = null;
+            post.AuthorId = null;
         }
         await _context.SaveChangesAsync();
     }

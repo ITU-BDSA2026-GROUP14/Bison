@@ -40,7 +40,8 @@ public class FilterService : IFilterService
                 o.AuthorId,
                 o.Author?.UserName,
                 o.ImageId,
-                o.Image?.License))
+                o.Image?.License,
+                o.Taxon?.VernacularName ?? o.Taxon?.ScienName))
             .ToList();
     }
 }

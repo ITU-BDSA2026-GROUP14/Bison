@@ -17,7 +17,8 @@ public record ObservationDTO(
     string? UserId,
     string? UserName,
     int? ImageId,
-    string? License
+    string? License,
+    string? TaxonName = null
 ) : PostDTO(Id, Text, PubDate, UserId, UserName);
 
 
