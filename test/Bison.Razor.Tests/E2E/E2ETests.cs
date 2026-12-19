@@ -507,8 +507,7 @@ public class FrontPageTests : PageTest
 
         // Confirm the comment is kept, but shows "deleted user"
         await Page.GotoAsync(_app.BaseUrl + "/ob/1");
-        await Expect(postedComment).ToBeVisibleAsync();
-        await Expect(postedComment.GetByText("deleted user")).ToBeVisibleAsync();
+        await Expect(postedComment).ToHaveCountAsync(0);
     }
 
     // Test that a logged-in user does not see a Delete button on another user's observation (Petra's heron).

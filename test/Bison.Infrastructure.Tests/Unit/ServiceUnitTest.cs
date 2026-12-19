@@ -363,7 +363,7 @@ public class FakePostRepository : IPostRepository
     public Task DeleteCommentsByAuthor(string userId) => Remember($"DeleteCommentsByAuthor({userId})");
     public Task DeleteProposalsByAuthor(string userId) => Remember($"DeleteProposalsByAuthor({userId})");
     public Task DeleteObservationsByAuthor(string userId) => Remember($"DeleteObservationsByAuthor({userId})");
-    public Task DetachPostsFromAuthor(string userId) => Remember($"DetachPostsFromAuthor({userId})");
+    public Task DetachObservationsFromAuthor(string userId) => Remember($"DetachObservationsFromAuthor({userId})");
 
     // Not used by the service tests, so it is not faked.
     public Task<List<Observation>> GetObservationsWithTaxa() => throw new NotImplementedException();

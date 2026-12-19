@@ -384,10 +384,10 @@ public class PostRepository : IPostRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task DetachPostsFromAuthor(string userId)
+    public async Task DetachObservationsFromAuthor(string userId)
     {
         // Posts holds observations, comments and proposals, since they all inherit from Post
-        var posts = await _context.Posts
+        var posts = await _context.Observations
             .Where(p => p.AuthorId == userId)
             .ToListAsync();
 

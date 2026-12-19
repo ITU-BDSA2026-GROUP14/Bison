@@ -153,7 +153,7 @@ public interface IPostRepository
     /// Used for the "forget me" feature
     /// </remarks>
     /// <param name="userId">The <see cref="Author"/>s unique ID</param>
-    Task DetachPostsFromAuthor(string userId);
+    Task DetachObservationsFromAuthor(string userId);
 
     /// <summary>Deletes a specific <see cref="Observation"/> from a user the database</summary>
     /// <remarks> Used for the "forget me" feature</remarks>
