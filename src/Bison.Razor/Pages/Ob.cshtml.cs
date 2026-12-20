@@ -22,6 +22,9 @@ public class ObModel : PageModel
     [BindProperty] public string? ProposalTaxonId { get; set; }
     [BindProperty] public string? ProposalText { get; set; }
 
+    // Set containng only taxons that has sound from the xenos Database
+    public HashSet<string> TaxaWithSound { get; } = new();
+
     public ObModel(IPostService postService)
     {
         _postService = postService;
@@ -71,7 +74,7 @@ public class ObModel : PageModel
     // The name to show for a taxon id, e.g. in the list of proposals
     public string TaxonName(string? taxonId) =>
         Taxa.FirstOrDefault(t => t.TaxonId == taxonId)?.TaxonName ?? taxonId ?? "";
-        
+
     // Loads everything the page shows. Returns false if the observation doesn't exist.
     private async Task<bool> LoadObservation(int id, int page = 1)
     {
@@ -82,7 +85,19 @@ public class ObModel : PageModel
         Comments = await _postService.GetCommentsForObservation(id, page);
         Proposals = await _postService.GetProposalsForObservation(id, page);
         Taxa = await _postService.GetTaxa();
+        
+        await LoadSounds(Proposals.Select(p => p.TaxonId).Append(Observation.TaxonId));
         return true;
+    }
+
+    private async Task LoadSounds(IEnumerable<string?> taxonIds)
+    {
+        foreach (var id in taxonIds.OfType<string>().Distinct())
+        {
+            var sci = Taxa.FirstOrDefault(t => t.TaxonId == id)?.TaxonScienName;
+            if (!string.IsNullOrWhiteSpace(sci) && await _postService.GetTaxonSound(sci) is not null)
+                TaxaWithSound.Add(id);
+        }
     }
 
     public async Task<ActionResult> OnGetPictureAsync(int id)
