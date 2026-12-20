@@ -48,4 +48,5 @@ jobs:
       run: |
             export GitHub__ClientId="${{ secrets.GITHUBCLIENTID }}"
             export GitHub__ClientSecret="${{ secrets.GITHUBCLIENTSECRET }}"
+            export XenoCanto__ApiKey="${{ secrets.XENO_CANTO_KEY }}"
             dotnet test --no-build --verbosity normal
