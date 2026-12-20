@@ -56,6 +56,22 @@ public class PublicModel : PageModel
         return Page();
     }
 
+    // check if taxonId has a sound
+    public bool HasSound(string? taxonId) => !string.IsNullOrWhiteSpace(Taxa.FirstOrDefault(t => t.TaxonId == taxonId)?.TaxonScienName);
+
+    public async Task<IActionResult> OnGetSoundAsync(string taxonId)
+    {
+        var taxon = await _postService.GetTaxon(taxonId);
+        if (taxon is null || string.IsNullOrWhiteSpace(taxon.TaxonScienName))
+        {
+            return NotFound();
+        }
+
+        var sound = await _postService.GetTaxonSound(taxon.TaxonScienName);
+        if (sound is null) return NotFound();
+
+        return Redirect(sound.FileUrl);
+    }
     public async Task<ActionResult> OnPostAsync()
     {
         if (User.Identity?.IsAuthenticated != true) return Challenge();

@@ -71,7 +71,7 @@ public class ObModel : PageModel
     // The name to show for a taxon id, e.g. in the list of proposals
     public string TaxonName(string? taxonId) =>
         Taxa.FirstOrDefault(t => t.TaxonId == taxonId)?.TaxonName ?? taxonId ?? "";
-
+        
     // Loads everything the page shows. Returns false if the observation doesn't exist.
     private async Task<bool> LoadObservation(int id, int page = 1)
     {

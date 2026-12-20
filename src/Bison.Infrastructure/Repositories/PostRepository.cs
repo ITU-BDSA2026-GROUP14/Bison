@@ -38,7 +38,8 @@ public class PostRepository : IPostRepository
             obs.Author?.UserName,
             obs.ImageId,
             obs.Image != null ? obs.Image.License : null,
-            obs.Taxon?.VernacularName ?? obs.Taxon?.ScienName
+            obs.Taxon?.VernacularName ?? obs.Taxon?.ScienName,
+            obs.Taxon != null ? obs.Taxon.dwc_TaxonID : null
             );
     }
 
@@ -57,7 +58,8 @@ public class PostRepository : IPostRepository
             o.Author != null ? o.Author.UserName : null,
             o.ImageId,
             o.Image != null ? o.Image.License : null,
-            o.Taxon != null ? o.Taxon.VernacularName ?? o.Taxon.ScienName : null
+            o.Taxon != null ? o.Taxon.VernacularName ?? o.Taxon.ScienName : null,
+            o.Taxon != null ? o.Taxon.dwc_TaxonID : null
         ))
         .ToListAsync();
     }
@@ -101,7 +103,8 @@ public class PostRepository : IPostRepository
             o.Author != null ? o.Author.UserName : null,
             o.ImageId,
             o.Image != null ? o.Image.License : null,
-            o.Taxon != null ? o.Taxon.VernacularName ?? o.Taxon.ScienName : null
+            o.Taxon != null ? o.Taxon.VernacularName ?? o.Taxon.ScienName : null,
+            o.Taxon != null ? o.Taxon.dwc_TaxonID : null
         ))
         .ToListAsync();
     }
@@ -229,6 +232,7 @@ public class PostRepository : IPostRepository
         }
         if (taxonId != null)
         {
+            // find taxon id and add it 
             observation.Taxon = await _context.Taxons.FirstOrDefaultAsync(t=> t.dwc_TaxonID == taxonId)
             ?? throw new ArgumentException($"No taxon with id {taxonId}", nameof(taxonId));
         }
@@ -302,7 +306,8 @@ public class PostRepository : IPostRepository
             o.Author != null ? o.Author.UserName : null,
             o.ImageId,
             o.Image != null ? o.Image.License : null,
-            o.Taxon != null ? o.Taxon.VernacularName ?? o.Taxon.ScienName : null
+            o.Taxon != null ? o.Taxon.VernacularName ?? o.Taxon.ScienName : null,
+            o.Taxon != null ? o.Taxon.dwc_TaxonID : null
         ))
         .ToListAsync();
     }
