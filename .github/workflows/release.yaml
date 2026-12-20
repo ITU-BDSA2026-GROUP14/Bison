@@ -35,13 +35,13 @@ jobs:
         run: dotnet restore Bison.sln
 
       - name: Build
-        run: dotnet build Bison.sln -c Release --no-restore
+        run: dotnet build Bison.sln --no-restore
 
       - name: Install Playwright browsers
-        run: pwsh test/Bison.Razor.Tests/bin/Release/net8.0/playwright.ps1 install --with-deps
-
+        run: pwsh test/Bison.Razor.Tests/bin/Debug/net8.0/playwright.ps1 install --with-deps
+        
       - name: Test
-        run: dotnet test Bison.sln -c Release --no-build --verbosity normal
+        run: dotnet test Bison.sln --no-build --verbosity normal
 
       - name: Publish and zip Windows
         run: |
