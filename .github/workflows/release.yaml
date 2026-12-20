@@ -8,6 +8,10 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      GitHub__ClientId: ${{ secrets.GITHUBCLIENTID }}
+      GitHub__ClientSecret: ${{ secrets.GITHUBCLIENTSECRET }}
+      XenoCanto__ApiKey: ${{ secrets.XENO_CANTO_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
