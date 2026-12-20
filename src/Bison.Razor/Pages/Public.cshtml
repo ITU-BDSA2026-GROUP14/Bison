@@ -110,6 +110,13 @@
                                 <small> License: <a href="@Licenses.CreativeCommons[obs.License]">@obs.License</a></small>
                             }
                         }
+                        @if (Model.HasSound(obs.TaxonId))
+                        {
+                            <audio controls preload="none"
+                                src="@Url.Page("/Public", "Sound", new { taxonId = obs.TaxonId })">
+                                Your browser doesn't support audio playback.
+                            </audio>
+                        }
                     </li>
                 }
             </ul>

@@ -55,7 +55,6 @@ builder.Services.AddHttpClient<ISoundRepository, SoundRepository>(client =>
     client.DefaultRequestHeaders.UserAgent.ParseAdd("Bison/1.0 (ITU student project)");
 });
 
-
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())

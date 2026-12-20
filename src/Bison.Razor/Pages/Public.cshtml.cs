@@ -31,6 +31,9 @@ public class PublicModel : PageModel
     // The dwc_TaxonID of the taxon the timeline is filtered by, or null when not filtering
     public string? SelectedTaxon { get; set; }
 
+    // Set that only holds taxons with sound from cash
+    public HashSet<string> TaxaWithSound { get; } = new();
+
     public PublicModel(IPostService postService, IFilterService filterService)
     {
         _postService = postService;
@@ -53,9 +56,39 @@ public class PublicModel : PageModel
             SelectedTaxon = taxon;
             Observations = await _filterService.GetObservationsByTaxon(taxon, page);
         }
+        // loads taxon sounds into hasset
+        await LoadSounds(Observations.Select(o => o.TaxonId));
         return Page();
     }
 
+    // loads the sound from the database
+    private async Task LoadSounds(IEnumerable<string?> taxonIds)
+    {
+        foreach (var id in taxonIds.OfType<string>().Distinct())
+        {
+            var sci = Taxa.FirstOrDefault(t => t.TaxonId == id)?.TaxonScienName;
+            if (!string.IsNullOrWhiteSpace(sci) && await _postService.GetTaxonSound(sci) is not null)
+                TaxaWithSound.Add(id);
+        }
+    }
+
+    // checks if a taxa has sound
+    public bool HasSound(string? taxonId) =>
+        !string.IsNullOrEmpty(taxonId) && TaxaWithSound.Contains(taxonId);
+
+    public async Task<IActionResult> OnGetSoundAsync(string taxonId)
+    {
+        var taxon = await _postService.GetTaxon(taxonId);
+        if (taxon is null || string.IsNullOrWhiteSpace(taxon.TaxonScienName))
+        {
+            return NotFound();
+        }
+
+        var sound = await _postService.GetTaxonSound(taxon.TaxonScienName);
+        if (sound is null) return NotFound();
+
+        return Redirect(sound.FileUrl);
+    }
     public async Task<ActionResult> OnPostAsync()
     {
         if (User.Identity?.IsAuthenticated != true) return Challenge();
