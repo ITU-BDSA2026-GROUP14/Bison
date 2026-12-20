@@ -24,6 +24,8 @@ public class AboutMeModel : PageModel
     public UserDataDTO Posts { get; set; } = null!;
     public bool AskForget { get; set; }
 
+    public List<TaxonDTO> Taxa { get; set; } = new();
+
     public AboutMeModel(
         UserManager<Author> userManager, 
         SignInManager<Author> signInManager, 
@@ -46,6 +48,7 @@ public class AboutMeModel : PageModel
         Me = user;
         Logins = await _userManager.GetLoginsAsync(user);
         Posts = await _authorService.GetUserData(user.Id);
+        Taxa = await _postService.GetTaxa();
         return Page();
     }
 
@@ -62,4 +65,7 @@ public class AboutMeModel : PageModel
         await _signInManager.SignOutAsync();
         return RedirectToPage("/Public");
     }
+
+    public string TaxonName(string? taxonId) =>
+        Taxa.FirstOrDefault(t => t.TaxonId == taxonId)?.TaxonName ?? taxonId ?? "";
 }

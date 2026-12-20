@@ -85,7 +85,7 @@
         <ul class="observations">
             @foreach (var proposal in Model.Posts.Proposals)
             {
-                <li><p>Taxon @proposal.TaxonId: @proposal.Text <small>&mdash; @proposal.PubDate</small></p></li>
+                <li><p>Taxon @Model.TaxonName(@proposal.TaxonId): @proposal.Text <small>&mdash; @proposal.PubDate</small></p></li>
             }
         </ul>
     }
