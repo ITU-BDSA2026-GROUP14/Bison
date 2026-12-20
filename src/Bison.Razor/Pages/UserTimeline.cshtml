@@ -40,6 +40,13 @@
                             <small> License: <a href="@Licenses.CreativeCommons[ob.License]">@ob.License</a></small>
                         }
                     }
+                    @if (Model.HasSound(ob.TaxonId))
+                    {
+                        <audio controls preload="none"
+                            src="@Url.Page("/UserTimeline", "Sound", new { UserId = routeName, taxonId = ob.TaxonId })">
+                            Your browser doesn't support audio playback.
+                        </audio>
+                    }
                     @if (User.Identity?.IsAuthenticated == true && ob.UserName == User.Identity.Name)
                     {
                         <form method="post" asp-page-handler="Delete" asp-route-id="@ob.Id"

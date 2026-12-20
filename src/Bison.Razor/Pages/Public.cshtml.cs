@@ -31,7 +31,7 @@ public class PublicModel : PageModel
     // The dwc_TaxonID of the taxon the timeline is filtered by, or null when not filtering
     public string? SelectedTaxon { get; set; }
 
-    // Set that only holds taxons with sound conected from the xenos database
+    // Set that only holds taxons with sound from cash
     public HashSet<string> TaxaWithSound { get; } = new();
 
     public PublicModel(IPostService postService, IFilterService filterService)
