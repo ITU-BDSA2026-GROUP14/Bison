@@ -6,6 +6,10 @@ Built by Group 14 for the course *Analysis, Design and Software Architecture (BD
 
 **Live app:** bdsagroup14bison-ghc2fbajd4gwd4dx.germanywestcentral-01.azurewebsites.net
 
+## Report
+The report can be found here: docs/2026_itubdsa_group_14_report.pdf
+Report was written in Overleaf and exported as markdown. Claude was used to fix rendering of graphic elements and build an export script for pandoc.
+
 ## Features
 
 - Browse all public observations, with pagination
