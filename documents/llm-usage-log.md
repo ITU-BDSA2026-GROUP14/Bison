@@ -88,3 +88,6 @@ Claude was used to assess whether the tests in BisonUnitTest.cs are unit tests o
 
 18-12-2026 Hannibal:
 Claude was used to find out why the test-descriptions branch failed in CI after its changes were combined with a newer main. It showed that a renamed test file had been brought back, so two test classes shared one database, and that two expected proposal texts had been updated without updating the test seed data.
+
+21-12-2026 Hannibal:
+Claude was used to compare the markdown with the PDF exported from Overleaf and restore what the export had lost (bullet point headers, the list of our three workflows and the Figure 10 reference). It was also used to fix the asset renderings in the markdown for pandoc (rewriting the HTML figures as Markdown images) and to create docs/build-report.sh, which builds the hand-in PDF with the flowchart as its last page.
